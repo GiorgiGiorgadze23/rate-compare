@@ -34,7 +34,7 @@ a{color:inherit;text-decoration-color:var(--mute)}
 .top{background:var(--band);color:#fff}
 .top h1{font-size:clamp(27px,4.4vw,46px);max-width:19ch}
 .lede{margin:10px 0 0;opacity:.85;max-width:62ch}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,52px);margin-top:clamp(20px,3vw,36px);align-items:stretch}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,52px);margin-top:clamp(20px,3vw,36px);align-items:start}
 .ctl{display:grid;gap:14px;align-content:start}
 .lbl{font-size:14px;opacity:.8;margin-bottom:6px;display:block}
 .seg{display:flex;flex-wrap:wrap;gap:6px;background:rgba(255,255,255,.12);padding:5px;border-radius:12px}
@@ -45,6 +45,7 @@ a{color:inherit;text-decoration-color:var(--mute)}
 .amt input{border:0;background:transparent;flex:1 1 auto;width:0;font:700 24px Inter,sans-serif;padding:8px 0;outline:none}
 .unit{display:flex;gap:4px;flex:none}.unit button{min-height:44px;min-width:52px;border:1px solid #e2ddd4;border-radius:9px;background:#fff;color:#6b6760;font:700 15px Inter,sans-serif;cursor:pointer}
 .unit button[aria-pressed=true]{background:#2b2f36;color:#fff;border-color:#2b2f36}
+.sel{width:100%;min-height:52px;border:0;border-radius:12px;padding:0 12px;background:#fff;color:#22252a;font-size:16px}
 .res{background:#fff;color:#22252a;border-radius:18px;padding:clamp(18px,3vw,30px);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3);border-top:6px solid var(--sand)}
 .res .k{font-size:14px;color:#6b6760}
 .res .who{display:flex;align-items:center;gap:12px}
@@ -76,13 +77,14 @@ a{color:inherit;text-decoration-color:var(--mute)}
       <div><label class="lbl" for="amount">თანხა</label>
         <div class="amt"><input id="amount" type="number" inputmode="decimal" min="0" step="any" value="100">
           <div class="unit" role="group" aria-label="თანხის ერთეული" id="unit"><button data-v="cur" id="unitCur">USD</button><button data-v="gel">₾</button></div></div></div>
+      <div><label class="lbl" for="my">ჩემი ბანკი — შევადარო საუკეთესოს</label><select id="my" class="sel"></select></div>
     </div>
     <div class="res" aria-live="polite">
       <div class="k" id="rK">იტვირთება…</div>
       <div class="who" id="rWho"><span class="bank">—</span></div>
       <div><span class="vb" id="rVerb"></span><span class="big num" id="rTotal"></span></div>
       <div class="k" id="rRate"></div>
-      <div class="row"><div><div class="k">ყველაზე ცუდთან შედარებით</div><div class="save num" id="rSave">—</div></div>
+      <div class="row"><div><div class="k" id="rSaveK">ყველაზე ცუდთან შედარებით</div><div class="save num" id="rSave">—</div></div>
         <div><div class="k">ეროვნული ბანკის ოფიციალური</div><div class="num" id="rNbg">—</div></div></div>
     </div>
   </div>
@@ -92,6 +94,8 @@ a{color:inherit;text-decoration-color:var(--mute)}
 <style>
 .rk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .rk li{display:grid;grid-template-columns:1.8em 36px minmax(0,1.3fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rk li.mine{box-shadow:inset 5px 0 0 var(--sand)}
+.tag.my{background:var(--sand);color:#22252a}
 .rk li.best{border:2px solid var(--strong);background:var(--soft)}
 .pos{font:700 17px Inter,sans-serif;color:var(--mute)}.best .pos{color:var(--strong)}
 .nm{font-weight:700}.nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
@@ -215,6 +219,8 @@ function renderControls(){
   $("cur").innerHTML=list.map(c=>`<button data-v="${esc(c)}">${esc(c)}</button>`).join("");
   $("typeBox").hidden=!data.legal;
   $("aCur").innerHTML=list.map(c=>`<option>${esc(c)}</option>`).join("");$("aCur").value=S.cur;
+  const banks=[...new Map(d.rates.map(r=>[r.slug,r.bank])).entries()].sort((a,b)=>a[1].localeCompare(b[1],"ka"));
+  $("my").innerHTML=`<option value="">— არ არის არჩეული —</option>`+banks.map(([s,n])=>`<option value="${esc(s)}">${esc(n)}</option>`).join("");$("my").value=S.my||"";
   const st=Object.entries(d.sources).map(([k,v])=>{
     const t=v.at?new Date(v.at).toLocaleString("ka-GE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):"—";
     return `<span class="${v.ok?"":"bad"}">${esc(SRC[k]||k)}: ${t}${v.seed?" (საწყისი)":""}${v.ok?"":" · ბოლო ცდა ვერ მოხერხდა"}</span>`}).join("");
@@ -244,7 +250,11 @@ function render(){
   $("rVerb").textContent=verb;$("rTotal").textContent=`${fmt(best.total,td)}${tu}`;
   $("rRate").textContent=`კურსი: 1 ${S.cur} = ${fr(best.rate)} ₾`+(nb?` · ოფიციალურთან სხვაობა ${fr(Math.abs(best.rate-nb))} ₾`:"");
   const better=(S.dir==="buy")===gel?"მეტს მიიღებთ":"დაზოგავთ";
-  $("rSave").textContent=diff>0?`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(diff,2)}${tu}`:"ყველგან ერთნაირია";
+  const mine=S.my?rows.find(r=>r.slug===S.my):null;
+  if(S.my&&!mine){$("rSaveK").textContent="თქვენი ბანკი";$("rSave").textContent="ამ არჩევანზე კურსი არ აქვს"}
+  else if(mine){const md=Math.abs(mine.total-best.total);$("rSaveK").textContent=`თქვენს ბანკთან (${mine.bank}) შედარებით`;
+    $("rSave").textContent=mine===best||md<0.005?"თქვენი ბანკი უკვე საუკეთესოა":`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(md,2)}${tu}`}
+  else{$("rSaveK").textContent="ყველაზე ცუდთან შედარებით";$("rSave").textContent=diff>0?`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(diff,2)}${tu}`:"ყველგან ერთნაირია"}
   $("lTitle").textContent=S.dir==="buy"?`სად ღირს ${S.cur} ყველაზე იაფი`:`სად ყიდულობენ ${S.cur}-ს ყველაზე ძვირად`;
   $("lSub").textContent=`${rows.length} შეთავაზება, ${CHN[S.ch]} · ${S.type==="legal"?"იურიდიული პირი":"ფიზიკური პირი"} · `+(S.dir==="buy"?"ბანკის გაყიდვის კურსი — ნაკლები უკეთესია.":"ბანკის ყიდვის კურსი — მეტი უკეთესია.");
   const lo=Math.min(...rows.map(r=>r.rate)),hi=Math.max(...rows.map(r=>r.rate)),span=hi-lo||1;
@@ -252,8 +262,8 @@ function render(){
     const score=S.dir==="buy"?(hi-r.rate)/span:(r.rate-lo)/span,w=Math.round(14+86*score),gap=Math.abs(r.total-best.total);
     const odd=nb&&(r.buy>nb*1.01||r.sell<nb*0.99);
     const sign=(S.dir==="buy")===!gel?"+":"−";
-    return `<li class="${i===0?"best":""}"><span class="pos">${i+1}</span>${logo(r.slug,r.bank)}
-      <span class="nm">${esc(r.bank)}${r.slug==="kursi"?'<span class="tag">გადამცვლელი</span>':""}<small class="num${odd?" flag":""}">ყიდვა ${fr(r.buy)} · გაყიდვა ${fr(r.sell)}${odd?" · უჩვეულოა, გადაამოწმეთ":""}</small></span>
+    return `<li class="${i===0?"best":""}${r.slug===S.my?" mine":""}"><span class="pos">${i+1}</span>${logo(r.slug,r.bank)}
+      <span class="nm">${esc(r.bank)}${r.slug==="kursi"?'<span class="tag">გადამცვლელი</span>':""}${r.slug===S.my?'<span class="tag my">თქვენი ბანკი</span>':""}<small class="num${odd?" flag":""}">ყიდვა ${fr(r.buy)} · გაყიდვა ${fr(r.sell)}${odd?" · უჩვეულოა, გადაამოწმეთ":""}</small></span>
       <span class="track" aria-hidden="true"><span class="fill" style="width:${w}%"></span></span>
       <span class="tot"><b class="num">${fmt(r.total,2)}${tu}</b><small class="num">${i===0?"საუკეთესო":sign+fmt(gap,2)+tu}</small></span></li>`}).join("");
   const present=new Set(rows.map(r=>r.slug));
@@ -266,7 +276,7 @@ function render(){
 function renderLegendDefault(rows){
   const sel=picked[S.cur];
   if(!sel||!sel.length){ // default: best two now + Bank of Georgia + TBC
-    const def=[...new Set([...rows.slice(0,2).map(r=>r.slug),"bog","tbc"])].filter(s=>rows.some(r=>r.slug===s)).slice(0,4);
+    const def=[...new Set([...rows.slice(0,2).map(r=>r.slug),...(S.my?[S.my]:[]),"bog","tbc"])].filter(s=>rows.some(r=>r.slug===s)).slice(0,4);
     picked[S.cur]=def;
   }
 }
@@ -378,6 +388,9 @@ $("type").addEventListener("click",e=>{const b=e.target.closest("button");if(b){
 $("unit").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set("unit",b.dataset.v)});
 $("range").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set("days",+b.dataset.v,true)});
 $("amount").addEventListener("input",render);
+$("my").addEventListener("change",()=>{S.my=$("my").value;const sel=picked[S.cur]||[];
+  if(S.my&&!sel.includes(S.my)){const k=sel.indexOf(null);if(k>=0)sel[k]=S.my;else if(sel.length<5)sel.push(S.my);picked[S.cur]=sel;store.set("rc-chart",picked)}
+  render();drawLegend();draw()});
 
 load().then(renderRefs);
 setInterval(()=>load().then(renderRefs),5*60e3); // the server refreshes every 30 min; the page checks every 5
