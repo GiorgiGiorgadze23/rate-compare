@@ -56,8 +56,9 @@ export async function fetchOfficial() {
 export async function scrapeNbg(browser, currency, clientType, officialRates) {
   const page = await newPage(browser);
   try {
-    await page.goto(NBG_URL, { waitUntil: "domcontentloaded" });
-    await page.getByText("ეროვნული ბანკის ოფიციალური კურსი").first().waitFor();
+    // NBG can be slow from abroad: start as soon as the response arrives, then wait for the table itself.
+    await page.goto(NBG_URL, { waitUntil: "commit", timeout: 60000 });
+    await page.getByText("ეროვნული ბანკის ოფიციალური კურსი").first().waitFor({ timeout: 75000 });
     for (let t = 0; t < 30; t++) { // wait until bank rows are drawn
       try { parseNbgText(await tableText(page)); break; } catch { await sleep(500); }
     }

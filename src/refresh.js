@@ -35,7 +35,7 @@ export async function collect() {
   const browser = await launch();
   try {
     // 2. NBG commercial tables: every currency × client type.
-    const quotes = [], failed = [];
+    const quotes = [], failed = [], done = [];
     for (const type of CLIENT_TYPES) {
       for (const currency of CURRENCIES) {
         try {
@@ -46,10 +46,11 @@ export async function collect() {
               if (q) quotes.push({ bank: b.name, slug: b.slug, currency, channel, client_type: type, buy: q[0], sell: q[1] });
             }
           }
+          done.push(`${currency}/${type}`);
         } catch (e) { failed.push(`${currency}/${type}: ${e.message}`); }
       }
     }
-    results.nbg = { ok: quotes.length > 0, quotes, note: failed.join("; ") || null };
+    results.nbg = { ok: quotes.length > 0, quotes, done, note: failed.join("; ") || null };
 
     // 3. Kursi.ge's own board (one rate for everyone, online).
     try {
@@ -75,8 +76,16 @@ let running = null;
 export function refresh() {
   if (running) return running; // never overlap two runs
   running = (async () => {
-    const { saveRun, prune } = await import("./db.js");
+    const { saveRun, prune, db } = await import("./db.js");
     const { at, results } = await collect();
+    // A failed NBG table keeps its last good quotes instead of disappearing.
+    const r = results.nbg;
+    const prev = db.prepare("SELECT id FROM runs WHERE source='nbg' AND ok=1 ORDER BY id DESC LIMIT 1").get();
+    if (r.ok && r.done && prev) {
+      const got = new Set(r.done);
+      r.quotes.push(...db.prepare("SELECT bank, slug, currency, channel, client_type, buy, sell FROM quotes WHERE run_id=?").all(prev.id)
+        .filter((q) => !got.has(`${q.currency}/${q.client_type}`)));
+    }
     for (const [source, r] of Object.entries(results)) saveRun(source, at, r.quotes, { ok: r.ok, note: r.note });
     prune();
   })().finally(() => { running = null; });

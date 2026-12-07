@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect, CURRENCIES } from "./refresh.js";
 import { bankBySlug } from "./banks.js";
+import { mergeSource } from "./merge.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.resolve(process.env.STATIC_DIR || "site-data");
@@ -27,7 +28,7 @@ async function main() {
   if (!state) {
     const seed = JSON.parse(fs.readFileSync(path.join(ROOT, "seed/seed.json"), "utf8"));
     state = { sources: {} };
-    for (const [src, quotes] of Object.entries(seed.runs)) state.sources[src] = { at: seed.at, lastTry: seed.at, ok: true, note: null, seed: true, quotes };
+    for (const [src, quotes] of Object.entries(seed.runs)) state.sources[src] = { at: seed.at, lastTry: seed.at, ok: true, note: null, seed: true, quotes: quotes.map((q) => ({ ...q, at: seed.at })) };
     appendHistory(seed.at, Object.values(state.sources).flatMap((s) => s.quotes));
   }
 
@@ -35,11 +36,7 @@ async function main() {
     const { at, results } = await collect();
     const fresh = [];
     for (const [src, r] of Object.entries(results)) {
-      const prev = state.sources[src] || {};
-      // A failed source keeps its last good quotes; the page shows that the last try failed.
-      state.sources[src] = r.ok
-        ? { at, lastTry: at, ok: true, note: r.note, seed: false, quotes: r.quotes }
-        : { ...prev, lastTry: at, ok: false, note: r.note };
+      state.sources[src] = mergeSource(state.sources[src], r, at);
       if (r.ok) fresh.push(...r.quotes);
     }
     appendHistory(at, fresh);
