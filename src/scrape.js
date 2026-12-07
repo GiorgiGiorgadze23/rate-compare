@@ -13,10 +13,12 @@ export async function launch() {
   return chromium.launch({ headless: true, args: ["--no-sandbox"] });
 }
 
+// One shared context per browser: cached scripts make every later page load much faster.
+const contexts = new WeakMap();
 async function newPage(browser) {
-  const ctx = await browser.newContext({ locale: "ka-GE", viewport: { width: 1366, height: 900 } });
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(30000);
+  if (!contexts.has(browser)) contexts.set(browser, await browser.newContext({ locale: "ka-GE", timezoneId: "Asia/Tbilisi", viewport: { width: 1366, height: 900 } }));
+  const page = await contexts.get(browser).newPage();
+  page.setDefaultTimeout(45000);
   return page;
 }
 
@@ -54,9 +56,11 @@ export async function fetchOfficial() {
 export async function scrapeNbg(browser, currency, clientType, officialRates) {
   const page = await newPage(browser);
   try {
-    await page.goto(NBG_URL, { waitUntil: "networkidle" });
+    await page.goto(NBG_URL, { waitUntil: "domcontentloaded" });
     await page.getByText("ეროვნული ბანკის ოფიციალური კურსი").first().waitFor();
-    const before = await tableText(page);
+    for (let t = 0; t < 30; t++) { // wait until bank rows are drawn
+      try { parseNbgText(await tableText(page)); break; } catch { await sleep(500); }
+    }
 
     if (clientType === "legal") {
       await clickText(page, "ფიზიკური პირი");
@@ -68,51 +72,49 @@ export async function scrapeNbg(browser, currency, clientType, officialRates) {
       await clickText(page, "სხვა");
       await clickText(page, currency);
     }
-    if (currency !== "USD" || clientType !== "individual") {
-      await clickText(page, "გაფილტვრა");
-      // Wait for the table to be redrawn with the new selection.
-      for (let t = 0; t < 20; t++) {
-        await sleep(500);
-        const now = await tableText(page);
-        if (now !== before && now.includes("ყიდვა")) break;
-      }
-      await sleep(800);
-    }
-    const parsed = parseNbgText(await tableText(page));
+    if (currency !== "USD" || clientType !== "individual") await clickText(page, "გაფილტვრა");
 
-    // Guard: the table's official rate must match the NBG API for this currency,
-    // otherwise the filter did not switch and we'd store another currency's rates.
+    // Wait until the redrawn table parses AND its official rate matches the NBG API for this
+    // currency — otherwise the filter has not switched yet and we'd store another currency's rates.
     const expect = officialRates?.[currency];
-    if (expect && Math.abs(parsed.official.rate - expect) / expect > 0.002) {
-      throw new Error(`NBG: table shows official ${parsed.official.rate}, expected ${currency} ${expect}`);
+    let lastErr = new Error("NBG: table did not load");
+    for (let t = 0; t < 40; t++) {
+      await sleep(500);
+      try {
+        const p = parseNbgText(await tableText(page));
+        if (!expect || Math.abs(p.official.rate - expect) / expect <= 0.002) return p;
+        lastErr = new Error(`NBG: table shows official ${p.official.rate}, expected ${currency} ${expect}`);
+      } catch (e) { lastErr = e; }
     }
-    return parsed;
+    throw lastErr;
   } finally {
-    await page.context().close();
+    await page.close();
   }
 }
 
 export async function scrapeKursi(browser) {
   const page = await newPage(browser);
   try {
-    await page.goto(KURSI_URL, { waitUntil: "networkidle" });
+    await page.goto(KURSI_URL, { waitUntil: "domcontentloaded" });
     for (let t = 0; t < 20; t++) {
       const txt = await page.evaluate(() => document.body.innerText);
       try { return parseKursiText(txt); } catch { await sleep(500); }
     }
     return parseKursiText(await page.evaluate(() => document.body.innerText));
   } finally {
-    await page.context().close();
+    await page.close();
   }
 }
 
 export async function scrapeBloomberg(browser) {
   const page = await newPage(browser);
   try {
-    await page.goto(LIBERTY_URL, { waitUntil: "networkidle" });
-    await sleep(1500);
+    await page.goto(LIBERTY_URL, { waitUntil: "domcontentloaded" });
+    for (let t = 0; t < 20; t++) {
+      try { return parseBloombergText(await page.evaluate(() => document.body.innerText)); } catch { await sleep(500); }
+    }
     return parseBloombergText(await page.evaluate(() => document.body.innerText));
   } finally {
-    await page.context().close();
+    await page.close();
   }
 }

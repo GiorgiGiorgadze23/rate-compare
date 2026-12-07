@@ -365,7 +365,7 @@ $("aList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]
 function renderRefs(){
   const d=data.individual;if(!d)return;
   const cards=Object.entries(d.official).map(([c,v])=>`<div class="card"><div class="c">ეროვნული ბანკი · ${esc(c)}</div><div class="v num">${fr(v)} ₾</div><div class="d">ოფიციალური კურსი</div></div>`);
-  for(const [c,[b,s]] of Object.entries(d.bloomberg||{}))cards.push(`<div class="card"><div class="c">Bloomberg · ${esc(c)}</div><div class="v num">${fr(b)} / ${fr(s)}</div><div class="d">ყიდვა / გაყიდვა, ლიბერთის საიტის მიხედვით</div></div>`);
+  for(const [c,[b,s]] of Object.entries(d.bloomberg||{}))cards.push(`<div class="card"><div class="c">Bloomberg · ${esc(c)}</div><div class="v num">${fr(b)} / ${fr(s)}</div><div class="d">ყიდვა / გაყიდვა, ლიბერთის საიტის მიხედვით${d.sources.bloomberg?.at?" · "+new Date(d.sources.bloomberg.at).toLocaleString("ka-GE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):""}</div></div>`);
   $("refs").innerHTML=cards.join("");
 }
 
