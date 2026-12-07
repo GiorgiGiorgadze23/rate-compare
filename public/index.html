@@ -186,6 +186,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const dp=r=>r<0.1?5:4;
 const fmt=(n,d=2)=>n.toLocaleString("ka-GE",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fr=r=>fmt(r,dp(r));
+const R2=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
+const r2=n=>Math.round(Number(R2.format(n))*100); // amount in hundredths, rounded exactly as displayed
 const CHN={i:"ინტერნეტ ბანკში",m:"მობაილ ბანკში",f:"ფილიალში"};
 const SRC={nbg:"ეროვნული ბანკი",kursi:"kursi.ge",bloomberg:"Bloomberg",official:"ოფიციალური"};
 const SLOTS=["--s1","--s2","--s3","--s4","--s5"];
@@ -242,7 +244,7 @@ function render(){
   $("rNbg").textContent=nb?`1 ${S.cur} = ${fr(nb)} ₾`:"—";
   const tu=gel?" "+S.cur:" ₾",td=gel?2:2;
   if(!rows.length){$("rK").textContent="ამ არჩევანისთვის კურსები არ არის";$("rWho").innerHTML='<span class="bank">—</span>';$("rTotal").textContent="";$("rVerb").textContent="";$("rRate").textContent="";$("rSave").textContent="—";$("rank").innerHTML=`<li class="empty">კურსები არ არის.</li>`;$("missing").textContent="";return}
-  const best=rows[0],worst=rows[rows.length-1],diff=Math.abs(worst.total-best.total);
+  const best=rows[0],worst=rows[rows.length-1],diff=Math.abs(r2(worst.total)-r2(best.total))/100; // differences of the amounts as shown, so they always add up
   const A=fmt(amt,0)+(gel?" ₾":" "+S.cur);
   $("rK").textContent=S.dir==="buy"?(gel?`${A}-ით ყველაზე მეტ ${S.cur}-ს იყიდით ${CHN[S.ch]}:`:`${A}-ის ყიდვა ყველაზე იაფია ${CHN[S.ch]}:`):(gel?`${A}-ის მისაღებად ყველაზე ნაკლები ${S.cur} დაგჭირდებათ ${CHN[S.ch]}:`:`${A}-ის გაყიდვით ყველაზე მეტს მიიღებთ ${CHN[S.ch]}:`);
   $("rWho").innerHTML=logo(best.slug,best.bank)+`<span class="bank">${esc(best.bank)}</span>`;
@@ -252,14 +254,14 @@ function render(){
   const better=(S.dir==="buy")===gel?"მეტს მიიღებთ":"დაზოგავთ";
   const mine=S.my?rows.find(r=>r.slug===S.my):null;
   if(S.my&&!mine){$("rSaveK").textContent="თქვენი ბანკი";$("rSave").textContent="ამ არჩევანზე კურსი არ აქვს"}
-  else if(mine){const md=Math.abs(mine.total-best.total);$("rSaveK").textContent=`თქვენს ბანკთან (${mine.bank}) შედარებით`;
-    $("rSave").textContent=mine===best||md<0.005?"თქვენი ბანკი უკვე საუკეთესოა":`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(md,2)}${tu}`}
+  else if(mine){const md=Math.abs(r2(mine.total)-r2(best.total))/100;$("rSaveK").textContent=`თქვენს ბანკთან (${mine.bank}) შედარებით`;
+    $("rSave").textContent=mine===best||md===0?"თქვენი ბანკი უკვე საუკეთესოა":`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(md,2)}${tu}`}
   else{$("rSaveK").textContent="ყველაზე ცუდთან შედარებით";$("rSave").textContent=diff>0?`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(diff,2)}${tu}`:"ყველგან ერთნაირია"}
   $("lTitle").textContent=S.dir==="buy"?`სად ღირს ${S.cur} ყველაზე იაფი`:`სად ყიდულობენ ${S.cur}-ს ყველაზე ძვირად`;
   $("lSub").textContent=`${rows.length} შეთავაზება, ${CHN[S.ch]} · ${S.type==="legal"?"იურიდიული პირი":"ფიზიკური პირი"} · `+(S.dir==="buy"?"ბანკის გაყიდვის კურსი — ნაკლები უკეთესია.":"ბანკის ყიდვის კურსი — მეტი უკეთესია.");
   const lo=Math.min(...rows.map(r=>r.rate)),hi=Math.max(...rows.map(r=>r.rate)),span=hi-lo||1;
   $("rank").innerHTML=rows.map((r,i)=>{
-    const score=S.dir==="buy"?(hi-r.rate)/span:(r.rate-lo)/span,w=Math.round(14+86*score),gap=Math.abs(r.total-best.total);
+    const score=S.dir==="buy"?(hi-r.rate)/span:(r.rate-lo)/span,w=Math.round(14+86*score),gap=Math.abs(r2(r.total)-r2(best.total))/100;
     const odd=nb&&(r.buy>nb*1.01||r.sell<nb*0.99);
     const sign=(S.dir==="buy")===!gel?"+":"−";
     return `<li class="${i===0?"best":""}${r.slug===S.my?" mine":""}"><span class="pos">${i+1}</span>${logo(r.slug,r.bank)}
