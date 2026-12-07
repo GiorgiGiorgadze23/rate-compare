@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { parseNbgText, parseKursiText, parseBloombergText } from "../src/parse.js";
+import { bankFor } from "../src/banks.js";
+
+const fx = (n) => fs.readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
+
+test("NBG table: official rate, channel order, rows", () => {
+  const t = parseNbgText(fx("nbg-usd.txt"));
+  assert.equal(t.official.rate, 2.5902);
+  assert.deepEqual(t.channels, ["i", "f", "m"]);
+  assert.equal(t.rows.length, 4);
+  assert.deepEqual(t.rows[0], { bank: "ჰეშ ბანკი", quotes: { i: [2.589, 2.592], f: [2.589, 2.592], m: [2.589, 2.592] } });
+  assert.deepEqual(t.rows[2].quotes.f, [2.537, 2.637]); // Liberty branch differs from online
+  assert.equal(t.rows[3].quotes.i, null); // "—" means no rate
+});
+
+test("NBG table: per-unit normalisation for quantity 100", () => {
+  const txt = fx("nbg-usd.txt").replace("1 აშშ დოლარი 2.5902", "100 რუსული რუბლი 3.1157");
+  const t = parseNbgText(txt);
+  assert.ok(Math.abs(t.official.rate - 0.031157) < 1e-9);
+  assert.ok(Math.abs(t.rows[0].quotes.i[0] - 0.02589) < 1e-9);
+});
+
+test("NBG bank names map to short names and slugs", () => {
+  assert.equal(bankFor("ხალიკ ბანკი საქართველო").slug, "halyk");
+  assert.equal(bankFor("ხალიკ ბანკი საქართველო").name, "ხალიკ ბანკი");
+  assert.ok(bankFor("ახალი ბანკი").slug.startsWith("b-"));
+});
+
+test("kursi.ge board", () => {
+  assert.deepEqual(parseKursiText(fx("kursi.txt")), { USD: [2.5882, 2.5942], EUR: [2.81, 2.825], RUB: [0.0306, 0.0323] });
+});
+
+test("Bloomberg block on Liberty", () => {
+  assert.deepEqual(parseBloombergText("ბლა\nBloomberg\nUSD\nყიდვა\n2.5720\nგაყიდვა\n2.6020"), { USD: [2.572, 2.602] });
+});
+
+test("parsers fail loudly on unexpected pages", () => {
+  assert.throws(() => parseNbgText("404"));
+  assert.throws(() => parseKursiText("NaN NaN"));
+});

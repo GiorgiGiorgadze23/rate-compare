@@ -1,0 +1,8 @@
+services:
+  rate-compare:
+    build: .
+    ports: ["3000:3000"]
+    volumes: ["./data:/data"]
+    environment:
+      REFRESH_CRON: "*/30 * * * *"
+    restart: unless-stopped

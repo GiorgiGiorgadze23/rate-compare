@@ -1,0 +1,19 @@
+{
+  "name": "rate-compare",
+  "version": "1.0.0",
+  "description": "ქართული ბანკების ვალუტის კურსების შედარება — NBG, kursi.ge, Bloomberg",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "refresh": "node src/refresh.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.2",
+    "node-cron": "^3.0.3",
+    "playwright": "1.65.2"
+  }
+}

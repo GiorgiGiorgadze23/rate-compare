@@ -1,0 +1,16 @@
+# Render Blueprint: New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: rate-compare
+    runtime: docker
+    plan: starter        # needs a persistent disk, so not the free plan
+    healthCheckPath: /api/health
+    envVars:
+      - key: REFRESH_CRON
+        value: "*/30 * * * *"
+      - key: CURRENCIES
+        value: USD,EUR,GBP,RUB,TRY,CHF
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1

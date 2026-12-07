@@ -1,0 +1,118 @@
+// Browser side: open each source in headless Chromium and hand its visible text to the parsers.
+import { chromium } from "playwright";
+import { parseNbgText, parseKursiText, parseBloombergText } from "./parse.js";
+
+export const NBG_URL = "https://nbg.gov.ge/currency-rates";
+export const NBG_OFFICIAL_API = "https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/ka/json";
+export const KURSI_URL = "https://kursi.ge/ka";
+export const LIBERTY_URL = "https://libertybank.ge/ka/";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function launch() {
+  return chromium.launch({ headless: true, args: ["--no-sandbox"] });
+}
+
+async function newPage(browser) {
+  const ctx = await browser.newContext({ locale: "ka-GE", viewport: { width: 1366, height: 900 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(30000);
+  return page;
+}
+
+// Click the element whose own text is exactly `text`, preferring visible ones.
+// Same approach that was verified by hand on nbg.gov.ge.
+async function clickText(page, text) {
+  const ok = await page.evaluate((t) => {
+    const leaves = [...document.querySelectorAll("span,div,li,button,p,a,label")]
+      .filter((e) => e.children.length === 0 && e.textContent.trim() === t);
+    const el = leaves.find((e) => e.offsetParent !== null) || leaves[0];
+    if (!el) return false;
+    (el.closest("button,label") || el).click();
+    return true;
+  }, text);
+  if (!ok) throw new Error(`NBG: control "${text}" not found`);
+  await sleep(500);
+}
+
+const tableText = (page) => page.evaluate(() => document.body.innerText);
+
+/** Official NBG rates straight from the NBG JSON API (no browser needed). Per 1 unit. */
+export async function fetchOfficial() {
+  const res = await fetch(NBG_OFFICIAL_API, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error("NBG official API " + res.status);
+  const [day] = await res.json();
+  const out = {};
+  for (const c of day.currencies) out[c.code] = c.rate / c.quantity;
+  return { date: day.date, rates: out };
+}
+
+/**
+ * One NBG table: a currency for one client type.
+ * clientType: "individual" (ფიზიკური პირი, the page default) or "legal" (იურიდიული პირი).
+ */
+export async function scrapeNbg(browser, currency, clientType, officialRates) {
+  const page = await newPage(browser);
+  try {
+    await page.goto(NBG_URL, { waitUntil: "networkidle" });
+    await page.getByText("ეროვნული ბანკის ოფიციალური კურსი").first().waitFor();
+    const before = await tableText(page);
+
+    if (clientType === "legal") {
+      await clickText(page, "ფიზიკური პირი");
+      await clickText(page, "იურიდიული პირი");
+    }
+    if (currency === "USD" || currency === "EUR") {
+      await clickText(page, currency);
+    } else {
+      await clickText(page, "სხვა");
+      await clickText(page, currency);
+    }
+    if (currency !== "USD" || clientType !== "individual") {
+      await clickText(page, "გაფილტვრა");
+      // Wait for the table to be redrawn with the new selection.
+      for (let t = 0; t < 20; t++) {
+        await sleep(500);
+        const now = await tableText(page);
+        if (now !== before && now.includes("ყიდვა")) break;
+      }
+      await sleep(800);
+    }
+    const parsed = parseNbgText(await tableText(page));
+
+    // Guard: the table's official rate must match the NBG API for this currency,
+    // otherwise the filter did not switch and we'd store another currency's rates.
+    const expect = officialRates?.[currency];
+    if (expect && Math.abs(parsed.official.rate - expect) / expect > 0.002) {
+      throw new Error(`NBG: table shows official ${parsed.official.rate}, expected ${currency} ${expect}`);
+    }
+    return parsed;
+  } finally {
+    await page.context().close();
+  }
+}
+
+export async function scrapeKursi(browser) {
+  const page = await newPage(browser);
+  try {
+    await page.goto(KURSI_URL, { waitUntil: "networkidle" });
+    for (let t = 0; t < 20; t++) {
+      const txt = await page.evaluate(() => document.body.innerText);
+      try { return parseKursiText(txt); } catch { await sleep(500); }
+    }
+    return parseKursiText(await page.evaluate(() => document.body.innerText));
+  } finally {
+    await page.context().close();
+  }
+}
+
+export async function scrapeBloomberg(browser) {
+  const page = await newPage(browser);
+  try {
+    await page.goto(LIBERTY_URL, { waitUntil: "networkidle" });
+    await sleep(1500);
+    return parseBloombergText(await page.evaluate(() => document.body.innerText));
+  } finally {
+    await page.context().close();
+  }
+}
