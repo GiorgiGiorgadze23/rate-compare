@@ -45,6 +45,9 @@ a{color:inherit;text-decoration-color:var(--mute)}
 .amt input{border:0;background:transparent;flex:1 1 auto;width:0;font:700 24px Inter,sans-serif;padding:8px 0;outline:none}
 .unit{display:flex;gap:4px;flex:none}.unit button{min-height:44px;min-width:52px;border:1px solid #e2ddd4;border-radius:9px;background:#fff;color:#6b6760;font:700 15px Inter,sans-serif;cursor:pointer}
 .unit button[aria-pressed=true]{background:#2b2f36;color:#fff;border-color:#2b2f36}
+.offu{font:700 18px Inter,sans-serif;color:#6b6760;flex:none}
+.clr{flex:none;min-width:44px;min-height:44px;border:0;background:transparent;color:#6b6760;font-size:24px;cursor:pointer;border-radius:9px}
+.hint{display:block;font-size:13px;opacity:.8;margin-top:6px}
 .sel{width:100%;min-height:52px;border:0;border-radius:12px;padding:0 12px;background:#fff;color:#22252a;font-size:16px}
 .res{background:#fff;color:#22252a;border-radius:18px;padding:clamp(18px,3vw,30px);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3);border-top:6px solid var(--sand)}
 .res .k{font-size:14px;color:#6b6760}
@@ -78,6 +81,9 @@ a{color:inherit;text-decoration-color:var(--mute)}
         <div class="amt"><input id="amount" type="number" inputmode="decimal" min="0" step="any" value="100">
           <div class="unit" role="group" aria-label="თანხის ერთეული" id="unit"><button data-v="cur" id="unitCur">USD</button><button data-v="gel">₾</button></div></div></div>
       <div><label class="lbl" for="my">ჩემი ბანკი — შევადარო საუკეთესოს</label><select id="my" class="sel"></select></div>
+      <div><label class="lbl" for="offer" id="offerLbl">ჩემი ბანკის შეთავაზება ამ თანხაზე</label>
+        <div class="amt"><input id="offer" type="number" inputmode="decimal" min="0" step="any" placeholder="თანხა ან კურსი ბანკის აპიდან"><span class="offu" id="offerUnit">₾</span><button class="clr" id="offerClr" type="button" aria-label="შეთავაზების წაშლა">×</button></div>
+        <span class="hint" id="offerHint">ჩაწერეთ, რამდენს გაძლევთ/გართმევთ თქვენი ბანკი ზუსტად ამ თანხაზე — შევადარებთ ბაზარს.</span></div>
     </div>
     <div class="res" aria-live="polite">
       <div class="k" id="rK">იტვირთება…</div>
@@ -96,6 +102,7 @@ a{color:inherit;text-decoration-color:var(--mute)}
 .rk li{display:grid;grid-template-columns:1.8em 36px minmax(0,1.3fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .rk li.mine{box-shadow:inset 5px 0 0 var(--sand)}
 .tag.my{background:var(--sand);color:#22252a}
+.rk li.offer{border-style:dashed;border-color:var(--strong)}
 .rk li.best{border:2px solid var(--strong);background:var(--soft)}
 .pos{font:700 17px Inter,sans-serif;color:var(--mute)}.best .pos{color:var(--strong)}
 .nm{font-weight:700}.nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
@@ -244,6 +251,12 @@ function render(){
   $("rNbg").textContent=nb?`1 ${S.cur} = ${fr(nb)} ₾`:"—";
   const tu=gel?" "+S.cur:" ₾",td=gel?2:2;
   if(!rows.length){$("rK").textContent="ამ არჩევანისთვის კურსები არ არის";$("rWho").innerHTML='<span class="bank">—</span>';$("rTotal").textContent="";$("rVerb").textContent="";$("rRate").textContent="";$("rSave").textContent="—";$("rank").innerHTML=`<li class="empty">კურსები არ არის.</li>`;$("missing").textContent="";return}
+  const lowerBetter=(S.dir==="buy")!==gel; // paying ₾, or needing currency: less is better
+  const cmp=(a,b)=>S.dir==="buy"?a.rate-b.rate:b.rate-a.rate;
+  const myName=S.my?(d.rates.find(r=>r.slug===S.my)||{}).bank:null;
+  const orate=(S.offers||{})[S.dir+"|"+S.cur];
+  const offer=orate?{slug:S.my||"",bank:myName||"თქვენი ბანკი",custom:true,rate:orate,buy:orate,sell:orate,total:gel?amt/orate:amt*orate}:null;
+  const list=offer?[...rows,offer].sort(cmp):rows;
   const best=rows[0],worst=rows[rows.length-1],diff=Math.abs(r2(worst.total)-r2(best.total))/100; // differences of the amounts as shown, so they always add up
   const A=fmt(amt,0)+(gel?" ₾":" "+S.cur);
   $("rK").textContent=S.dir==="buy"?(gel?`${A}-ით ყველაზე მეტ ${S.cur}-ს იყიდით ${CHN[S.ch]}:`:`${A}-ის ყიდვა ყველაზე იაფია ${CHN[S.ch]}:`):(gel?`${A}-ის მისაღებად ყველაზე ნაკლები ${S.cur} დაგჭირდებათ ${CHN[S.ch]}:`:`${A}-ის გაყიდვით ყველაზე მეტს მიიღებთ ${CHN[S.ch]}:`);
@@ -253,17 +266,30 @@ function render(){
   $("rRate").textContent=`კურსი: 1 ${S.cur} = ${fr(best.rate)} ₾`+(nb?` · ოფიციალურთან სხვაობა ${fr(Math.abs(best.rate-nb))} ₾`:"");
   const better=(S.dir==="buy")===gel?"მეტს მიიღებთ":"დაზოგავთ";
   const mine=S.my?rows.find(r=>r.slug===S.my):null;
-  if(S.my&&!mine){$("rSaveK").textContent="თქვენი ბანკი";$("rSave").textContent="ამ არჩევანზე კურსი არ აქვს"}
+  if(offer){const od=Math.abs(r2(offer.total)-r2(best.total))/100,marketBetter=od>0&&(lowerBetter?best.total<offer.total:best.total>offer.total);
+    $("rSaveK").textContent="თქვენი ბანკის შეთავაზებასთან შედარებით";
+    $("rSave").textContent=od===0?"თქვენი შეთავაზება ბაზრის საუკეთესოს ტოლია":marketBetter?`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(od,2)}${tu}`:`თქვენი შეთავაზება უკეთესია ${fmt(od,2)}${tu}-ით`;
+    $("offerHint").textContent=`თქვენი კურსი: 1 ${S.cur} = ${fr(orate)} ₾ · ${list.indexOf(offer)===0?"1-ლი":list.indexOf(offer)+1+"-ე"} ადგილი ${list.length}-დან`+(S.offerAsRate?" (კურსად ჩავთვალე)":"")}
+  else $("offerHint").textContent="ჩაწერეთ, რამდენს გაძლევთ/გართმევთ თქვენი ბანკი ზუსტად ამ თანხაზე — შევადარებთ ბაზარს.";
+  $("offerLbl").textContent=`ჩემი ბანკის შეთავაზება ${A}-ზე (${S.dir==="buy"?(gel?"რამდენ "+S.cur+"-ს მიიღებთ":"რამდენს გადაიხდით"):(gel?"რამდენი "+S.cur+" დაგჭირდებათ":"რამდენს მიიღებთ")})`;
+  $("offerUnit").textContent=tu.trim();
+  if(document.activeElement!==$("offer"))$("offer").value=offer?Number(R2.format(offer.total)):"";
+  if(offer){}
+  else if(S.my&&!mine){$("rSaveK").textContent="თქვენი ბანკი";$("rSave").textContent="ამ არჩევანზე კურსი არ აქვს"}
   else if(mine){const md=Math.abs(r2(mine.total)-r2(best.total))/100;$("rSaveK").textContent=`თქვენს ბანკთან (${mine.bank}) შედარებით`;
     $("rSave").textContent=mine===best||md===0?"თქვენი ბანკი უკვე საუკეთესოა":`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(md,2)}${tu}`}
   else{$("rSaveK").textContent="ყველაზე ცუდთან შედარებით";$("rSave").textContent=diff>0?`${gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":better}: ${fmt(diff,2)}${tu}`:"ყველგან ერთნაირია"}
   $("lTitle").textContent=S.dir==="buy"?`სად ღირს ${S.cur} ყველაზე იაფი`:`სად ყიდულობენ ${S.cur}-ს ყველაზე ძვირად`;
   $("lSub").textContent=`${rows.length} შეთავაზება, ${CHN[S.ch]} · ${S.type==="legal"?"იურიდიული პირი":"ფიზიკური პირი"} · `+(S.dir==="buy"?"ბანკის გაყიდვის კურსი — ნაკლები უკეთესია.":"ბანკის ყიდვის კურსი — მეტი უკეთესია.");
-  const lo=Math.min(...rows.map(r=>r.rate)),hi=Math.max(...rows.map(r=>r.rate)),span=hi-lo||1;
-  $("rank").innerHTML=rows.map((r,i)=>{
-    const score=S.dir==="buy"?(hi-r.rate)/span:(r.rate-lo)/span,w=Math.round(14+86*score),gap=Math.abs(r2(r.total)-r2(best.total))/100;
-    const odd=nb&&(r.buy>nb*1.01||r.sell<nb*0.99);
+  const lo=Math.min(...list.map(r=>r.rate)),hi=Math.max(...list.map(r=>r.rate)),span=hi-lo||1,top=list[0];
+  $("rank").innerHTML=list.map((r,i)=>{
+    const score=S.dir==="buy"?(hi-r.rate)/span:(r.rate-lo)/span,w=Math.round(14+86*score),gap=Math.abs(r2(r.total)-r2(top.total))/100;
+    const odd=!r.custom&&nb&&(r.buy>nb*1.01||r.sell<nb*0.99);
     const sign=(S.dir==="buy")===!gel?"+":"−";
+    if(r.custom)return `<li class="${i===0?"best ":""}mine offer"><span class="pos">${i+1}</span>${r.slug?logo(r.slug,r.bank):mono(r.bank)}
+      <span class="nm">${esc(r.bank)}<span class="tag my">თქვენი შეთავაზება</span><small class="num">თქვენი კურსი ${fr(r.rate)}</small></span>
+      <span class="track" aria-hidden="true"><span class="fill" style="width:${w}%"></span></span>
+      <span class="tot"><b class="num">${fmt(r.total,2)}${tu}</b><small class="num">${i===0?"საუკეთესო":sign+fmt(gap,2)+tu}</small></span></li>`;
     return `<li class="${i===0?"best":""}${r.slug===S.my?" mine":""}"><span class="pos">${i+1}</span>${logo(r.slug,r.bank)}
       <span class="nm">${esc(r.bank)}${r.slug==="kursi"?'<span class="tag">გადამცვლელი</span>':""}${r.slug===S.my?'<span class="tag my">თქვენი ბანკი</span>':""}<small class="num${odd?" flag":""}">ყიდვა ${fr(r.buy)} · გაყიდვა ${fr(r.sell)}${odd?" · უჩვეულოა, გადაამოწმეთ":""}</small></span>
       <span class="track" aria-hidden="true"><span class="fill" style="width:${w}%"></span></span>
@@ -390,6 +416,14 @@ $("type").addEventListener("click",e=>{const b=e.target.closest("button");if(b){
 $("unit").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set("unit",b.dataset.v)});
 $("range").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set("days",+b.dataset.v,true)});
 $("amount").addEventListener("input",render);
+$("offer").addEventListener("input",()=>{const v=parseFloat($("offer").value),amt=Math.max(0,parseFloat($("amount").value)||0),k=S.dir+"|"+S.cur;
+  S.offers=S.offers||{};const nb=(cur()||{official:{}}).official[S.cur];
+  if(!(v>0)||!(amt>0)){delete S.offers[k];S.offerAsRate=false}
+  else{const asRate=!!nb&&Math.abs(v-nb)/nb<0.2&&Math.abs(amt*nb-v)/v>0.5; // they typed a rate (≈2.59), not an amount
+    S.offerAsRate=asRate;S.offers[k]=asRate?v:(S.unit==="gel"?amt/v:v/amt)}
+  render()});
+$("offer").addEventListener("blur",render);
+$("offerClr").addEventListener("click",()=>{if(S.offers)delete S.offers[S.dir+"|"+S.cur];S.offerAsRate=false;$("offer").value="";render()});
 $("my").addEventListener("change",()=>{S.my=$("my").value;const sel=picked[S.cur]||[];
   if(S.my&&!sel.includes(S.my)){const k=sel.indexOf(null);if(k>=0)sel[k]=S.my;else if(sel.length<5)sel.push(S.my);picked[S.cur]=sel;store.set("rc-chart",picked)}
   render();drawLegend();draw()});
