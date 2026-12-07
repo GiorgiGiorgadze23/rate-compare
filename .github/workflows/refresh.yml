@@ -1,0 +1,73 @@
+# Every 30 minutes: read the rates, keep them on the `data` branch, publish the site to GitHub Pages.
+name: refresh-and-deploy
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # every 30 min (UTC); GitHub may start scheduled runs a few minutes late
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth=1 origin data:data
+            git worktree add site-data data
+          else
+            git worktree add --orphan -b data site-data
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Read rates
+        run: node src/static.js
+        env:
+          STATIC_DIR: site-data
+          TZ: Asia/Tbilisi
+
+      - name: Save data
+        working-directory: site-data
+        run: |
+          git config user.name "rate-compare bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git commit -q -m "data $(date -u +%Y-%m-%dT%H:%MZ)"; then git push origin data; else echo "no changes"; fi
+
+      - name: Build site
+        run: |
+          mkdir -p _site/data
+          cp -r public/* _site/
+          rsync -a --exclude .git site-data/ _site/data/
+          sed -i 's#<head>#<head>\n<meta name="rc-static" content="1">#' _site/index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
