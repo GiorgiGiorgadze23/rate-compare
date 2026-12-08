@@ -34,9 +34,13 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 .app{max-width:1200px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom));display:grid;gap:16px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:max(4px,env(safe-area-inset-top))}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
-.mark{width:30px;height:30px;border-radius:9px;background:var(--black);display:grid;place-items:center}
+.mark{flex:none;width:30px;height:30px;border-radius:9px;background:var(--black);display:grid;place-items:center}
 .mark i{width:12px;height:12px;border-radius:3px;background:var(--lime);transform:rotate(45deg)}
 .fresh{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px;min-height:36px}
+.tools{display:flex;gap:6px;align-items:center;flex:none}
+.fresh span{white-space:nowrap}.brand{white-space:nowrap}
+@media(max-width:380px){.brand{font-size:16px}}
+.theme{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--good)}.dot.bad{background:var(--warn)}
 .cols{display:grid;gap:16px}
 @media(min-width:900px){.app{padding-bottom:40px}.cols{grid-template-columns:380px minmax(0,1fr);align-items:start}.left{position:sticky;top:16px}}
@@ -44,7 +48,7 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 <div class="app">
 <header class="top">
   <div class="brand"><span class="mark" aria-hidden="true"><i></i></span>საუკეთესო კურსი</div>
-  <button class="fresh" id="freshBtn"><span class="dot" id="freshDot"></span><span id="freshTxt">იტვირთება…</span></button>
+  <div class="tools"><button class="fresh" id="freshBtn"><span class="dot" id="freshDot"></span><span id="freshTxt">იტვირთება…</span></button><button class="theme" id="theme" aria-label="თემა: ავტომატური" title="თემა"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button></div>
 </header>
 
 <div class="cols">
@@ -127,6 +131,34 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
   <button data-open="offer" id="cOfferB"><span id="cOffer">ჩემი შეთავაზება</span><i class="caret"></i></button>
 </div>
 <div class="scrim" id="scrim"></div>
+<style>
+.bsheet{position:fixed;z-index:60;background:var(--card);overflow:auto;visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+.bsheet.open{visibility:visible;transform:none!important;transition:transform .25s ease}
+@media(max-width:899px){.bsheet{left:0;right:0;bottom:0;max-height:90vh;border-radius:22px 22px 0 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%)}}
+@media(min-width:900px){.bsheet{top:0;right:0;bottom:0;width:440px;padding:20px;border-left:1px solid var(--line);box-shadow:-20px 0 40px rgba(0,0,0,.12);transform:translateX(105%)}.bsheet .grab{display:none}}
+.bhead{display:flex;align-items:center;gap:12px;margin:6px 0 4px}.bhead .logo,.bhead .mono{width:48px;height:48px}
+.bhead h3{margin:0;font-size:20px;flex:1}
+.x{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:transparent;font-size:20px;flex:none}
+.bsum{color:var(--mute);font-size:14px;margin:0 0 14px}
+.bsec{margin-top:18px}.bsec h4{margin:0 0 8px;font-size:14px}
+.btab{width:100%;border-collapse:collapse;font-size:14px}
+.btab th{font-weight:600;color:var(--mute);font-size:12px;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.btab th:first-child,.btab td:first-child{text-align:left}
+.btab td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+.btab tr.on td{font-weight:700}
+.rank1{background:var(--lime);color:var(--limeink);border-radius:8px;padding:1px 7px;font-weight:700}
+.mini{position:relative;height:170px;background:var(--soft);border-radius:14px}.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:6px}
+.bact{display:grid;gap:8px;margin-top:18px}
+.bact button,.bact a{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.bact .pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(min-width:900px){.scrim.forbank{display:block}}
+.rk li[data-slug]{cursor:pointer}.rk li[data-slug]:hover{filter:brightness(.97)}
+</style>
+<section class="bsheet" id="bsheet" role="dialog" aria-modal="true" aria-labelledby="bName">
+  <div class="grab" aria-hidden="true"></div>
+  <div id="bBody"></div>
+</section>
 <section class="panel" id="panel" aria-labelledby="pTitle">
   <div class="sheet">
     <div class="grab" aria-hidden="true"></div>
@@ -283,7 +315,7 @@ async function load(){
     data.individual=ind;data.legal=ind.types.includes("legal")?await getJSON(u("legal")):null;
   }catch(e){$("rK").textContent="მონაცემები ვერ ჩაიტვირთა — სცადეთ მოგვიანებით.";$("freshTxt").textContent="შეცდომა";$("freshDot").classList.add("bad");return}
   if(S.type==="legal"&&!data.legal)S.type="individual";
-  renderControls();render();renderRefs();checkAlerts();if(view==="chart")loadHistory();
+  renderControls();render();renderRefs();checkAlerts();if(view==="chart")loadHistory();if(openSlug)openBank(openSlug);
 }
 const cur=()=>data[S.type]||data.individual;
 
@@ -353,7 +385,7 @@ function render(){
     const gap=dd(r,top),odd=!r.custom&&nb&&(r.buy>nb*1.01||r.sell<nb*0.99),old=!!r.at&&srcAt-Date.parse(r.at)>36e5,isMine=!r.custom&&r.slug===S.my;
     const tags=(r.custom?'<span class="tag">თქვენი შეთავაზება</span>':"")+(r.slug==="kursi"?'<span class="tag lite">გადამცვლელი</span>':"")+(isMine?'<span class="tag">ჩემი</span>':"");
     const sub=r.custom?`თქვენი კურსი ${fr(r.rate)}`:`ყიდვა ${fr(r.buy)} · გაყიდვა ${fr(r.sell)}`+(odd?" · უჩვეულოა, გადაამოწმეთ":"")+(old?` · ${dtm(r.at)}-ის მონაცემი`:"");
-    return `<li class="${i===0?"best":""}${r.custom?" offer":isMine?" mine":""}"><span class="pos">${i+1}</span>${r.custom&&!r.slug?mono(r.bank):logo(r.slug,r.bank)}
+    return `<li class="${i===0?"best":""}${r.custom?" offer":isMine?" mine":""}"${r.custom?"":` data-slug="${esc(r.slug)}" tabindex="0" role="button" aria-label="${esc(r.bank)} — დეტალები"`}><span class="pos">${i+1}</span>${r.custom&&!r.slug?mono(r.bank):logo(r.slug,r.bank)}
       <span class="nm">${esc(r.bank)}${tags}<span class="sub num${odd?" flag":""}">${sub}</span></span>
       <span class="tot"><b class="num">${fmt(r.total,2)}${tu}</b><span class="gap num">${i===0?"საუკეთესო":sign+fmt(gap,2)+tu}</span></span></li>`}).join("");
   const present=new Set(rows.map(r=>r.slug));
@@ -367,8 +399,8 @@ const panel=$("panel"),scrim=$("scrim");
 function openSheet(focus){panel.classList.add("open");scrim.classList.add("open");const f=$("f-"+focus);if(f)setTimeout(()=>{f.scrollIntoView({block:"nearest"});const el=f.querySelector("input,select")||f.querySelector('button[aria-pressed="true"]');if(el)el.focus({preventScroll:true})},260)}
 function closeSheet(){panel.classList.remove("open");scrim.classList.remove("open")}
 $("chips").addEventListener("click",e=>{const b=e.target.closest("button[data-open]");if(b)openSheet(b.dataset.open)});
-scrim.addEventListener("click",closeSheet);$("done").addEventListener("click",closeSheet);
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+scrim.addEventListener("click",()=>{closeBank();closeSheet()});$("done").addEventListener("click",closeSheet);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(openSlug)closeBank();else closeSheet()}});
 
 /* ---------- views ---------- */
 function route(){const v=(location.hash||"#compare").slice(1);view=["compare","chart","alerts","rates"].includes(v)?v:"compare";
@@ -435,6 +467,73 @@ function draw(){
   hit.onpointerleave=()=>{tip.style.display="none";xh.setAttribute("visibility","hidden")};
 }
 const ro=new ResizeObserver(()=>draw());ro.observe($("fig"));
+
+/* ---------- bank details ---------- */
+// The drawer and its backdrop live on <body>, outside the sticky left column, so nothing in the list can paint over them.
+document.body.append($("scrim"),$("bsheet"));
+const SITES={hashbank:"hashbank.ge",terabank:"terabank.ge",silkbank:"silkbank.ge",credo:"credobank.ge",ziraat:"ziraatbank.ge",halyk:"halykbank.ge",isbank:"isbank.ge",cartu:"cartubank.ge",pasha:"pashabank.ge",tbc:"tbcbank.ge",liberty:"libertybank.ge",basis:"bb.ge",bog:"bankofgeorgia.ge",procredit:"procreditbank.ge",crystal:"crystal.ge",kursi:"kursi.ge"};
+let openSlug=null;
+const ord=k=>k===1?"1-ლი":k+"-ე";
+function rankOf(d,slug,c,ch,dir){const key=dir==="buy"?"sell":"buy";const rs=rowsFor(d,c,ch,key).sort((a,b)=>dir==="buy"?a[key]-b[key]:b[key]-a[key]);
+  const i=rs.findIndex(r=>r.slug===slug);return i<0?null:{k:i+1,n:rs.length}}
+function openBank(slug){
+  const d=cur();const any=d.rates.find(r=>r.slug===slug);if(!any)return;openSlug=slug;
+  const name=any.bank,curs=[...new Set(d.rates.filter(r=>r.slug===slug).map(r=>r.currency))].sort((a,b)=>d.currencies.indexOf(a)-d.currencies.indexOf(b));
+  const q=(c,ch)=>d.rates.find(r=>r.slug===slug&&r.currency===c&&(r.channel===ch||r.channel==="*"));
+  const now=rankOf(d,slug,S.cur,S.ch,S.dir);
+  const cRows=curs.map(c=>{const x=q(c,S.ch);if(!x)return `<tr><td>${esc(c)}</td><td colspan="4" style="color:var(--mute)">${CHN[S.ch]}-ში კურსი არ აქვს</td></tr>`;
+    const rk=rankOf(d,slug,c,S.ch,S.dir);return `<tr class="${c===S.cur?"on":""}"><td>${esc(c)}</td><td class="num">${fr(x.buy)}</td><td class="num">${fr(x.sell)}</td><td class="num">${fr(x.sell-x.buy)}</td><td>${rk?(rk.k===1?'<span class="rank1">1</span>':rk.k)+`<span style="color:var(--mute)">/${rk.n}</span>`:"—"}</td></tr>`}).join("");
+  const chRows=["i","m","f"].map(ch=>{const x=q(S.cur,ch);return `<tr class="${ch===S.ch?"on":""}"><td>${CHN[ch]}</td>`+(x?`<td class="num">${fr(x.buy)}</td><td class="num">${fr(x.sell)}</td>`:`<td colspan="2" style="color:var(--mute)">—</td>`)+"</tr>"}).join("");
+  const x=q(S.cur,S.ch),nb=d.official[S.cur];
+  const offTxt=x&&nb?`ყიდვა ოფიციალურზე ${fr(Math.abs(nb-x.buy))} ₾-ით ${x.buy<=nb?"დაბალია":"მაღალია"}, გაყიდვა — ${fr(Math.abs(x.sell-nb))} ₾-ით ${x.sell>=nb?"მაღალი":"დაბალი"}.`:"";
+  const at=x&&x.at?x.at:d.sources[slug==="kursi"?"kursi":"nbg"]?.at;
+  const site=SITES[slug];
+  $("bBody").innerHTML=`<div class="bhead">${logo(slug,name)}<h3 id="bName">${esc(name)}</h3><button class="x" id="bClose" aria-label="დახურვა">×</button></div>
+    <p class="bsum">${now?`${S.cur}-ის ${S.dir==="buy"?"ყიდვაზე":"გაყიდვაზე"} ${CHIN[S.ch]}: <b>${ord(now.k)} ადგილი ${now.n}-დან</b>`:`${S.cur} ${CHIN[S.ch]} — კურსი არ აქვს`}${at?` · მონაცემი ${dtm(at)}`:""}</p>
+    <div class="bsec"><h4>${S.cur} — ბოლო 7 დღე, ${S.dir==="buy"?"გაყიდვის":"ყიდვის"} კურსი</h4><div class="mini"><svg id="bChart" role="img" aria-label="ბანკის კურსი ბაზრის საუკეთესოსთან შედარებით"></svg></div>
+      <div class="mleg"><span><span class="sw" style="background:var(--s1)"></span> ${esc(name)}</span><span><span class="sw" style="background:var(--good)"></span> ბაზრის საუკეთესო</span><span><span class="sw" style="height:0;border-top:2px dashed var(--mute)"></span> ოფიციალური</span></div></div>
+    ${offTxt?`<p class="bsum" style="margin-top:12px">${offTxt}</p>`:""}
+    <div class="bsec"><h4>ყველა ვალუტა · ${CHN[S.ch]}</h4><table class="btab"><thead><tr><th>ვალუტა</th><th>ყიდვა</th><th>გაყიდვა</th><th>სხვაობა</th><th>ადგილი</th></tr></thead><tbody>${cRows}</tbody></table>
+      <p class="hint" style="margin:6px 0 0">„სხვაობა“ — ყიდვასა და გაყიდვას შორის; რაც ნაკლებია, მით სამართლიანი კურსია. ადგილი — ${S.dir==="buy"?"ყიდვისას":"გაყიდვისას"}.</p></div>
+    ${slug==="kursi"?"":`<div class="bsec"><h4>${S.cur} არხების მიხედვით</h4><table class="btab"><thead><tr><th>არხი</th><th>ყიდვა</th><th>გაყიდვა</th></tr></thead><tbody>${chRows}</tbody></table></div>`}
+    <div class="bact"><button class="pri" id="bMine">${S.my===slug?"აღარ არის ჩემი ბანკი":"ჩემ ბანკად მონიშვნა"}</button><button id="bChartAdd">გრაფიკზე ნახვა</button>${site?`<a href="https://${site}" target="_blank" rel="noopener">${site} ↗</a>`:""}</div>`;
+  $("bsheet").classList.add("open");scrim.classList.add("open","forbank");setTimeout(()=>$("bClose").focus({preventScroll:true}),50);
+  $("bClose").onclick=closeBank;
+  $("bMine").onclick=()=>{S.my=S.my===slug?"":slug;$("my").value=S.my;render();openBank(slug)};
+  $("bChartAdd").onclick=()=>{let sel=(picked[S.cur]||[]);if(!sel.includes(slug)){const k=sel.indexOf(null);if(k>=0)sel[k]=slug;else if(sel.length<5)sel.push(slug);else sel[sel.length-1]=slug;picked[S.cur]=sel;store.set("rc-chart",picked)}closeBank();location.hash="chart"};
+  drawMini(slug);
+}
+function closeBank(){if(!openSlug)return;$("bsheet").classList.remove("open");scrim.classList.remove("forbank");if(!panel.classList.contains("open"))scrim.classList.remove("open");
+  const li=document.querySelector(`#rank li[data-slug="${CSS.escape(openSlug)}"]`);openSlug=null;if(li)li.focus({preventScroll:true})}
+async function drawMini(slug){
+  let h;const keep=S.days;try{S.days=7;h=STATIC?await staticHistory():await getJSON(`/api/history?currency=${S.cur}&channel=${S.ch}&type=${S.type}&days=7`)}catch(e){h={series:[]}}finally{S.days=keep}
+  const svg=$("bChart");if(!svg||openSlug!==slug)return;const W=svg.clientWidth,H=svg.clientHeight,key=S.dir==="buy"?2:1;
+  const banks=h.series.filter(s=>s.slug!=="nbg"&&s.slug!=="bloomberg").map(s=>s.points.map(p=>[Date.parse(p[0]),p[key]]));
+  const me=(h.series.find(s=>s.slug===slug)||{points:[]}).points.map(p=>[Date.parse(p[0]),p[key]]);
+  const off=(h.series.find(s=>s.slug==="nbg")||{points:[]}).points.map(p=>[Date.parse(p[0]),p[1]]);
+  const val=(pts,t)=>{let v=null;for(const p of pts){if(p[0]<=t)v=p[1];else break}return v};
+  const times=[...new Set(banks.flat().map(p=>p[0]))].sort((a,b)=>a-b);
+  const best=times.map(t=>{const vs=banks.map(b=>val(b,t)).filter(v=>v!=null);return [t,S.dir==="buy"?Math.min(...vs):Math.max(...vs)]}).filter((p,i,a)=>i===0||p[1]!==a[i-1][1]||i===a.length-1);
+  const all=[...me,...best,...off];if(!all.length||!W){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="13">ისტორია ჯერ არ დაგროვილა</text>`;return}
+  const P={l:50,r:10,t:10,b:22};let x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0]));if(x1-x0<36e5){x0-=18e5;x1+=18e5}
+  let y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));const pad=(y1-y0||y0*0.002)*0.2;y0-=pad;y1+=pad;
+  const X=t=>P.l+(t-x0)/(x1-x0)*(W-P.l-P.r),Y=v=>P.t+(1-(v-y0)/(y1-y0))*(H-P.t-P.b);
+  const path=pts=>pts.length===1?`M${X(pts[0][0])-3},${Y(pts[0][1])}h6`:pts.map((p,i)=>i?`H${X(p[0]).toFixed(1)}V${Y(p[1]).toFixed(1)}`:`M${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  svg.innerHTML=[y0,(y0+y1)/2,y1].map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)" font-family="Space Grotesk">${fr(v)}</text>`).join("")+
+    `<text x="${P.l}" y="${H-6}" font-size="11" fill="var(--mute)">${new Date(x0).toLocaleDateString("ka-GE",{day:"2-digit",month:"2-digit"})}</text><text x="${W-P.r}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--mute)">ახლა</text>`+
+    (off.length?`<path d="${path(off)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/>`:"")+
+    (best.length?`<path d="${path(best)}" fill="none" stroke="var(--good)" stroke-width="2"/>`:"")+
+    (me.length?`<path d="${path(me)}" fill="none" stroke="var(--s1)" stroke-width="2.5"/>`:"");
+}
+$("rank").addEventListener("click",e=>{const li=e.target.closest("li[data-slug]");if(li)openBank(li.dataset.slug)});
+$("rank").addEventListener("keydown",e=>{const li=e.target.closest("li[data-slug]");if(li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openBank(li.dataset.slug)}});
+
+/* ---------- theme: follows the phone unless chosen ---------- */
+const TH=["auto","light","dark"],THL={auto:"ავტომატური (ტელეფონის მიხედვით)",light:"ღია",dark:"მუქი"};
+function applyTheme(m){if(m==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=m;
+  const ic={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',dark:'<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" fill="currentColor"/>'};$("theme").querySelector("svg").innerHTML=ic[m];$("theme").dataset.m=m;$("theme").setAttribute("aria-label","თემა: "+THL[m]);$("theme").title="თემა: "+THL[m];store.set("rc-theme",m)}
+applyTheme(store.get("rc-theme","auto"));
+$("theme").addEventListener("click",()=>applyTheme(TH[(TH.indexOf($("theme").dataset.m)+1)%3]));
 
 /* ---------- alerts ---------- */
 function bestFor(a){const d=data[a.type]||data.individual;if(!d)return null;const key=a.dir==="buy"?"sell":"buy";
