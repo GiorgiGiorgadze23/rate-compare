@@ -82,5 +82,11 @@
   "at": "2026-12-08T07:17:31.424Z",
   "src": "https://kursi.ge/favicon.ico",
   "fallback": false
+ },
+ "cartu": {
+  "file": "cartu.png",
+  "at": "2026-12-08T07:22:02.415Z",
+  "src": "https://www.cartubank.ge/assets/images/for_fb.png",
+  "fallback": false
  }
 }
