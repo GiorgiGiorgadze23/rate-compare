@@ -1,6 +1,6 @@
 // Bank logos, cached next to the data and refreshed about once a month.
 // Each bank's own site is opened in the browser and its best icon is saved:
-// apple-touch-icon (usually 180 px) > SVG icon > largest PNG icon > Google's favicon service.
+// apple-touch-icon (usually 180 px) > SVG icon > largest PNG icon > favicon.ico > sharing image > Google's favicon service.
 // logos/manifest.json maps slug → file, so a logo can be PNG, SVG, ICO or JPEG.
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +23,7 @@ function extOf(type, url, buf) {
   return m ? m[1].replace("jpeg", "jpg") : null;
 }
 function score(c) {
+  if (c.rel === "og:image") return 1;
   const size = Math.max(0, ...(c.sizes || "").split(/\s+/).map((s) => parseInt(s, 10) || 0));
   if (/apple-touch/.test(c.rel)) return 2000 + size;
   if (/svg/.test(c.type) || /\.svg(\?|$)/i.test(c.href)) return 1500;
@@ -52,6 +53,9 @@ export async function refreshLogos(browser, slugs, dir, log = console.log) {
       const cands = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon"],link[rel="shortcut icon"],link[rel^="apple-touch-icon"]')]
         .map((l) => ({ href: l.href, rel: l.rel, sizes: l.getAttribute("sizes") || "", type: l.type || "" })));
       cands.push({ href: new URL("/favicon.ico", page.url()).href, rel: "icon", sizes: "", type: "" });
+      // Some banks (e.g. Cartu) publish no icon at all, only a sharing image: use it as a last resort.
+      const og = await page.evaluate(() => document.querySelector('meta[property="og:image"]')?.content || null);
+      if (og) cands.push({ href: new URL(og, page.url()).href, rel: "og:image", sizes: "", type: "" });
       for (const c of cands.sort((a, b) => score(b) - score(a))) {
         try {
           const r = await page.request.get(c.href, { timeout: 20000 });
