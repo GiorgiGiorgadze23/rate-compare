@@ -6,7 +6,7 @@ import { bankFor } from "./banks.js";
 import { launch, fetchOfficial, scrapeNbg, scrapeKursi, scrapeBloomberg } from "./scrape.js";
 
 export const CURRENCIES = (process.env.CURRENCIES || "USD,EUR,GBP,RUB,TRY,CHF").split(",").map((s) => s.trim().toUpperCase());
-export const CLIENT_TYPES = (process.env.CLIENT_TYPES || "individual,legal").split(",").map((s) => s.trim());
+export const CLIENT_TYPES = (process.env.CLIENT_TYPES || "individual")  // individuals only; set "individual,legal" to add companies.split(",").map((s) => s.trim());
 
 const log = (...a) => console.log(new Date().toISOString(), "[refresh]", ...a);
 

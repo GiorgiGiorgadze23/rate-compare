@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { collect, CURRENCIES } from "./refresh.js";
+import { collect, CURRENCIES, CLIENT_TYPES } from "./refresh.js";
 import { bankBySlug } from "./banks.js";
 import { mergeSource } from "./merge.js";
 
@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.resolve(process.env.STATIC_DIR || "site-data");
 const KEEP_DAYS = 35;
 const CHANNELS = ["i", "m", "f"];
-const TYPES = ["individual", "legal"];
+const TYPES = CLIENT_TYPES;
 
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")); } catch { return d; } };
 const write = (f, v) => { const p = path.join(DIR, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(v)); };
@@ -42,6 +42,8 @@ async function main() {
     appendHistory(at, fresh);
   }
 
+  // Drop client types we no longer read (e.g. legal entities), so they are not kept forever.
+  for (const s of Object.values(state.sources)) s.quotes = (s.quotes || []).filter((q) => q.client_type === "*" || TYPES.includes(q.client_type));
   write("state.json", state);
   writeLatest(state);
   await fetchLogos(state);
