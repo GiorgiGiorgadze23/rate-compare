@@ -41,3 +41,10 @@ test("parsers fail loudly on unexpected pages", () => {
   assert.throws(() => parseNbgText("404"));
   assert.throws(() => parseKursiText("NaN NaN"));
 });
+
+test("English bank names from NBG map to the same banks", () => {
+  for (const [en, slug] of [["Hash Bank", "hashbank"], ["TBC Bank", "tbc"], ["Bank of Georgia", "bog"], ["Halyk Bank Georgia", "halyk"], ["Procredit bank", "procredit"], ["  cartu   bank ", "cartu"]]) {
+    assert.equal(bankFor(en).slug, slug, en);
+  }
+  assert.equal(bankFor("Hash Bank").name, "ჰეშ ბანკი");
+});

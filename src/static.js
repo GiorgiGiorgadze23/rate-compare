@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect, CURRENCIES, CLIENT_TYPES } from "./refresh.js";
 import { mergeSource } from "./merge.js";
+import { bankFor } from "./banks.js";
 import { refreshLogos } from "./logos.js";
 import { launch } from "./scrape.js";
 
@@ -43,6 +44,18 @@ async function main() {
     appendHistory(at, fresh);
   }
 
+  // Quotes stored under a derived "b-…" slug (a name we did not know yet) get their real bank now.
+  for (const s of Object.values(state.sources)) s.quotes = (s.quotes || []).map((q) => {
+    if (!q.slug.startsWith("b-")) return q;
+    const b = bankFor(q.bank); return { ...q, bank: b.name, slug: b.slug };
+  });
+  // and the same bank must not appear twice (keep the newest quote per bank/currency/channel/type)
+  for (const s of Object.values(state.sources)) {
+    const best = new Map();
+    for (const q of s.quotes) { const k = [q.slug, q.currency, q.channel, q.client_type].join("|"); const o = best.get(k); if (!o || (q.at || "") >= (o.at || "")) best.set(k, q); }
+    s.quotes = [...best.values()];
+  }
+  cleanHistorySlugs();
   // Drop client types we no longer read (e.g. legal entities), so they are not kept forever.
   for (const s of Object.values(state.sources)) s.quotes = (s.quotes || []).filter((q) => q.client_type === "*" || TYPES.includes(q.client_type));
   write("state.json", state);
@@ -98,6 +111,25 @@ function appendHistory(at, quotes) {
       h.updated = at;
       write(f, h);
     }
+  }
+}
+
+// History series saved under a derived slug: fold them into the real bank's series.
+function cleanHistorySlugs() {
+  const hdir = path.join(DIR, "history");
+  for (const f of fs.existsSync(hdir) ? fs.readdirSync(hdir) : []) {
+    const file = path.join(hdir, f), h = JSON.parse(fs.readFileSync(file, "utf8"));
+    let changed = false;
+    for (const [slug, s] of Object.entries(h.series)) {
+      if (!slug.startsWith("b-")) continue;
+      const b = bankFor(s.bank);
+      if (b.slug.startsWith("b-")) continue;
+      const t = (h.series[b.slug] ||= { bank: b.name, pts: [] });
+      t.pts = [...t.pts, ...s.pts].sort((x, y) => (x[0] < y[0] ? -1 : 1)).filter((p, i, a) => i === 0 || p[1] !== a[i - 1][1] || p[2] !== a[i - 1][2]);
+      t.seen = [t.seen, s.seen].filter(Boolean).sort().pop();
+      delete h.series[slug]; changed = true;
+    }
+    if (changed) fs.writeFileSync(file, JSON.stringify(h));
   }
 }
 
