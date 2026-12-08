@@ -1,0 +1,86 @@
+{
+ "hashbank": {
+  "file": "hashbank.svg",
+  "at": "2026-12-08T07:16:21.738Z",
+  "src": "https://hashbank.ge/icons/logos/favicon.svg",
+  "fallback": false
+ },
+ "terabank": {
+  "file": "terabank.png",
+  "at": "2026-12-08T07:16:35.722Z",
+  "src": "https://terabank.ge/m/i/favicons/apple-touch-icon.png?8.49.0.0-ccc4d5aa6a744a279b39dda3316375ac",
+  "fallback": false
+ },
+ "silkbank": {
+  "file": "silkbank.png",
+  "at": "2026-12-08T07:16:39.343Z",
+  "src": "https://silkbank.ge/uploads/2024/06/android-chrome-512x512-2.png",
+  "fallback": false
+ },
+ "credo": {
+  "file": "credo.ico",
+  "at": "2026-12-08T07:16:43.751Z",
+  "src": "https://credobank.ge/images/favicon.ico",
+  "fallback": false
+ },
+ "ziraat": {
+  "file": "ziraat.png",
+  "at": "2026-12-08T07:16:51.826Z",
+  "src": "https://ziraatbank.ge/media/hkfjhysg/favicon180x180.png",
+  "fallback": false
+ },
+ "halyk": {
+  "file": "halyk.png",
+  "at": "2026-12-08T07:16:55.586Z",
+  "src": "https://halykbank.ge/m/i/favicons/apple-touch-icon.png",
+  "fallback": false
+ },
+ "isbank": {
+  "file": "isbank.png",
+  "at": "2026-12-08T07:16:57.610Z",
+  "src": "google-s2",
+  "fallback": false
+ },
+ "liberty": {
+  "file": "liberty.png",
+  "at": "2026-12-08T07:17:08.534Z",
+  "src": "https://libertybank.ge/m/i/favicons/apple-touch-icon.png",
+  "fallback": false
+ },
+ "pasha": {
+  "file": "pasha.png",
+  "at": "2026-12-08T07:17:10.482Z",
+  "src": "google-s2",
+  "fallback": false
+ },
+ "tbc": {
+  "file": "tbc.png",
+  "at": "2026-12-08T07:17:13.554Z",
+  "src": "https://tbcbank.ge/assets/tbc-ge/icons/apple_180x180.png",
+  "fallback": false
+ },
+ "basis": {
+  "file": "basis.ico",
+  "at": "2026-12-08T07:17:20.806Z",
+  "src": "https://bb.ge/favicon.ico",
+  "fallback": false
+ },
+ "bog": {
+  "file": "bog.png",
+  "at": "2026-12-08T07:17:24.162Z",
+  "src": "https://bankofgeorgia.ge/assets/manifest/icon-180x180.png",
+  "fallback": false
+ },
+ "procredit": {
+  "file": "procredit.ico",
+  "at": "2026-12-08T07:17:29.694Z",
+  "src": "https://procreditbank.ge/sites/default/files/favicon.ico",
+  "fallback": false
+ },
+ "kursi": {
+  "file": "kursi.ico",
+  "at": "2026-12-08T07:17:31.424Z",
+  "src": "https://kursi.ge/favicon.ico",
+  "fallback": false
+ }
+}
