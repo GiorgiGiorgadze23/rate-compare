@@ -15,7 +15,7 @@ export async function launch() {
 
 // One shared context per browser: cached scripts make every later page load much faster.
 const contexts = new WeakMap();
-async function newPage(browser) {
+export async function newPage(browser) {
   if (!contexts.has(browser)) contexts.set(browser, await browser.newContext({ locale: "ka-GE", timezoneId: "Asia/Tbilisi", viewport: { width: 1366, height: 900 } }));
   const page = await contexts.get(browser).newPage();
   page.setDefaultTimeout(45000);

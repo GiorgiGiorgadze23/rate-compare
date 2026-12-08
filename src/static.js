@@ -8,8 +8,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect, CURRENCIES, CLIENT_TYPES } from "./refresh.js";
-import { bankBySlug } from "./banks.js";
 import { mergeSource } from "./merge.js";
+import { refreshLogos } from "./logos.js";
+import { launch } from "./scrape.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.resolve(process.env.STATIC_DIR || "site-data");
@@ -52,7 +53,12 @@ async function main() {
     if (!TYPES.includes(type)) fs.rmSync(path.join(hdir, f));
   }
   writeLatest(state);
-  await fetchLogos(state);
+  // Logos: refreshed about once a month (skipped when only rebuilding files).
+  if (process.env.SKIP_SCRAPE !== "1" || process.env.LOGOS === "1") {
+    const slugs = [...new Set(Object.values(state.sources).flatMap((s) => (s.quotes || []).map((q) => q.slug)))];
+    const browser = await launch();
+    try { await refreshLogos(browser, slugs, DIR); } finally { await browser.close(); }
+  }
   console.log("static files written to", DIR);
 }
 
@@ -92,21 +98,6 @@ function appendHistory(at, quotes) {
       h.updated = at;
       write(f, h);
     }
-  }
-}
-
-async function fetchLogos(state) {
-  const slugs = new Set(Object.values(state.sources).flatMap((s) => (s.quotes || []).map((q) => q.slug)));
-  for (const slug of slugs) {
-    const b = bankBySlug(slug);
-    const f = path.join(DIR, "logos", slug + ".png");
-    if (!b?.domain || fs.existsSync(f)) continue;
-    try {
-      const r = await fetch(`https://www.google.com/s2/favicons?domain=${b.domain}&sz=128`);
-      if (!r.ok) continue;
-      fs.mkdirSync(path.dirname(f), { recursive: true });
-      fs.writeFileSync(f, Buffer.from(await r.arrayBuffer()));
-    } catch (e) { console.log("logo", slug, e.message); }
   }
 }
 
