@@ -221,14 +221,25 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.15);display:none;min-width:170px;z-index:2}
 .tip div{display:flex;justify-content:space-between;gap:12px}
+.lead{margin:0 0 12px;font-size:15px}
+.hsum{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px}
+.hsum li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto 36px;gap:10px;align-items:center;padding:8px 6px 8px 12px;border-radius:12px;background:var(--soft)}
+.hsum .sw{width:14px;height:14px;border-radius:4px}
+.hsum .hb{font-weight:600}.hsum b{font:700 16px "Space Grotesk",sans-serif}
+.hd{font-size:12px;color:var(--mute);white-space:nowrap}.hd.g{color:var(--good)}.hd.b{color:var(--warn)}
+.hx{width:32px;height:32px;border-radius:16px;border:0;background:transparent;color:var(--mute);font-size:18px}
+.hsum li.off{background:transparent;border:1px dashed var(--line)}
+.addrow{display:flex;gap:8px;margin-top:12px}.addrow select{flex:1}
+@media(max-width:480px){.hsum li{grid-template-columns:14px minmax(0,1fr) auto 32px}.hsum .hd{grid-column:2/4;grid-row:2;margin-top:-2px}.hsum .hx{grid-row:1/3;grid-column:4}}
 </style>
 <section class="view" id="v-chart" hidden aria-labelledby="hTitle">
   <div class="vh"><h2 id="hTitle">კურსი დროში</h2></div>
+  <p class="lead" id="hLead"></p>
   <div class="pills range" id="range" role="group" aria-label="პერიოდი"><button class="pill" data-v="1">24 სთ</button><button class="pill" data-v="7">7 დღე</button><button class="pill" data-v="30">30 დღე</button></div>
   <div class="fig" id="fig"><svg id="chart" role="img" aria-label="კურსის ცვლილების გრაფიკი"></svg><div class="tip" id="tip"></div></div>
-  <p class="note" id="hNote"></p>
-  <p class="note">ბანკები გრაფიკზე (მაქს. 5):</p>
-  <div class="pills" id="legend" style="margin-top:8px"></div>
+  <p class="note" id="hNote" style="margin-bottom:12px"></p>
+  <ul class="hsum" id="hSum" aria-label="ბანკები გრაფიკზე"></ul>
+  <div class="addrow"><select id="hAdd" class="inp" aria-label="ბანკის დამატება გრაფიკზე"></select></div>
 </section>
 
 <style>
@@ -424,43 +435,64 @@ async function loadHistory(){
   try{hist=STATIC?await staticHistory():await getJSON(`/api/history?currency=${S.cur}&channel=${S.ch}&type=${S.type}&days=${S.days}`)}catch(e){hist={series:[]}}
   drawLegend();draw();
 }
+// Lines for the picked banks: the rate the client pays (buying) or gets (selling).
+function lines(){const key=S.dir==="buy"?2:1,sel=picked[S.cur]||[];
+  return sel.map((s,k)=>{const x=s&&hist.series.find(v=>v.slug===s);return x&&x.points.length?{s,k,bank:x.bank,pts:x.points.map(p=>[Date.parse(p[0]),p[key]])}:null}).filter(Boolean)}
+const PER={1:"24 საათში",7:"7 დღეში",30:"30 დღეში"};
 function drawLegend(){
-  if(!hist)return;const sel=picked[S.cur]||[];
-  $("legend").innerHTML=`<span class="pill" style="cursor:default"><span class="sw" style="height:0;border-top:2px dashed var(--mute)"></span>ოფიციალური</span>`+
-    hist.series.filter(s=>s.slug!=="nbg"&&s.slug!=="bloomberg").map(s=>{const k=sel.indexOf(s.slug);return `<button class="pill" data-s="${esc(s.slug)}" aria-pressed="${k>=0}">${k>=0?`<span class="sw" style="background:var(${SLOTS[k]})"></span>`:""}${esc(s.bank)}</button>`}).join("");
-  $("hTitle").textContent=`${S.cur}-ის ${S.dir==="buy"?"გაყიდვის":"ყიდვის"} კურსი · ${CHN[S.ch]}`;
+  if(!hist)return;const L=lines(),lower=S.dir==="buy"; // buying: a lower line is better
+  $("hTitle").textContent=`${S.cur}-ის ${S.dir==="buy"?"ყიდვა":"გაყიდვა"} — როგორ შეიცვალა კურსი`;
+  const now=L.map(l=>({...l,v:l.pts[l.pts.length-1][1],v0:l.pts[0][1],lo:Math.min(...l.pts.map(p=>p[1])),hi:Math.max(...l.pts.map(p=>p[1]))})).sort((a,b)=>lower?a.v-b.v:b.v-a.v);
+  $("hLead").innerHTML=now.length?`${lower?"<b>რაც დაბლაა ხაზი, მით იაფად იყიდით.</b>":"<b>რაც მაღლაა ხაზი, მით მეტს მიიღებთ.</b>"} ახლა მონიშნულებიდან საუკეთესოა ${esc(now[0].bank)} — ${fr(now[0].v)} ₾.`:"აირჩიეთ ბანკები ქვემოთ.";
+  const off=hist.series.find(x=>x.slug==="nbg");
+  $("hSum").innerHTML=now.map((l,i)=>{const d=l.v-l.v0,same=Math.abs(d)<1e-9,good=lower?d<0:d>0;
+    const chg=same?(l.hi>l.lo?`${PER[S.days]} იცვლებოდა ${fr(l.lo)}–${fr(l.hi)}`:`${PER[S.days]} უცვლელი`):`${d>0?"▲":"▼"} ${fr(Math.abs(d))} ${PER[S.days]}`;
+    return `<li><span class="sw" style="background:var(${SLOTS[l.k]})"></span><span class="hb">${esc(l.bank)}${i===0&&now.length>1?' <span class="tag">საუკეთესო</span>':""}</span><b class="num">${fr(l.v)}</b><span class="hd num ${same?"":good?"g":"b"}">${chg}</span><button class="hx" data-s="${esc(l.s)}" aria-label="${esc(l.bank)} — გრაფიკიდან მოხსნა">×</button></li>`}).join("")+
+    (off?`<li class="off"><span class="sw" style="height:0;border-top:2px dashed var(--mute);border-radius:0"></span><span class="hb">ოფიციალური კურსი</span><b class="num">${fr(off.points[off.points.length-1][1])}</b><span class="hd">ორიენტირი</span><span></span></li>`:"");
+  const sel=picked[S.cur]||[],full=sel.filter(Boolean).length>=5;
+  const avail=hist.series.filter(x=>x.slug!=="nbg"&&x.slug!=="bloomberg"&&!sel.includes(x.slug));
+  $("hAdd").innerHTML=`<option value="">${full?"მაქსიმუმ 5 ბანკი — ჯერ რომელიმე მოხსენით":"+ ბანკის დამატება შესადარებლად"}</option>`+(full?"":avail.map(x=>`<option value="${esc(x.slug)}">${esc(x.bank)}</option>`).join(""));
 }
-$("legend").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b)return;const s=b.dataset.s;let sel=picked[S.cur]||[];
-  if(sel.includes(s))sel=sel.map(x=>x===s?null:x);else{const k=sel.indexOf(null);if(k>=0)sel[k]=s;else if(sel.length<5)sel.push(s);else return}
-  while(sel.length&&sel[sel.length-1]===null)sel.pop();picked[S.cur]=sel;store.set("rc-chart",picked);drawLegend();draw()});
+function setPicks(sel){while(sel.length&&sel[sel.length-1]==null)sel.pop();picked[S.cur]=sel;store.set("rc-chart",picked);drawLegend();draw()}
+$("hSum").addEventListener("click",e=>{const b=e.target.closest(".hx");if(b)setPicks((picked[S.cur]||[]).map(x=>x===b.dataset.s?null:x))});
+$("hAdd").addEventListener("change",()=>{const s=$("hAdd").value;if(!s)return;const sel=[...(picked[S.cur]||[])],k=sel.indexOf(null);if(k>=0)sel[k]=s;else if(sel.length<5)sel.push(s);setPicks(sel)});
+function niceTicks(a,b){const span=b-a,steps=[0.0005,0.001,0.002,0.0025,0.005,0.01,0.02,0.025,0.05,0.1,0.2,0.25,0.5,1,2,5];
+  const st=steps.find(s=>span/s<=5)||10,out=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-12;v+=st)out.push(+v.toFixed(6));return {ticks:out,dec:st<0.001?4:st<0.01?3:2}}
 function draw(){
   const svg=$("chart"),W=svg.clientWidth,H=svg.clientHeight;if(!W||!hist)return;
-  const key=S.dir==="buy"?2:1,sel=picked[S.cur]||[];
-  const lines=sel.map((s,k)=>{const x=s&&hist.series.find(v=>v.slug===s);return x?{s,k,pts:x.points.map(p=>[Date.parse(p[0]),p[key]])}:null}).filter(Boolean);
-  const off=hist.series.find(x=>x.slug==="nbg"),offPts=off?off.points.map(p=>[Date.parse(p[0]),p[1]]):[];
-  const all=[...lines.flatMap(l=>l.pts),...offPts];
+  const L=lines(),off=hist.series.find(x=>x.slug==="nbg"),offPts=off?off.points.map(p=>[Date.parse(p[0]),p[1]]):[];
+  const all=[...L.flatMap(l=>l.pts),...offPts];
   if(!all.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">ისტორია ჯერ არ დაგროვილა</text>`;$("hNote").textContent="";return}
-  const narrow=W<520,P={l:narrow?50:58,r:14,t:14,b:28};
+  const wide=W>=560,P={l:50,r:wide?150:14,t:16,b:28};
   let x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0]));if(x1-x0<36e5){x0-=18e5;x1+=18e5}
-  let y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));const pad=(y1-y0||y0*0.002)*0.15;y0-=pad;y1+=pad;
+  let y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));const pad=(y1-y0||y0*0.002)*0.12;y0-=pad;y1+=pad;
+  const {ticks,dec}=niceTicks(y0,y1);
   const X=t=>P.l+(t-x0)/(x1-x0)*(W-P.l-P.r),Y=v=>P.t+(1-(v-y0)/(y1-y0))*(H-P.t-P.b);
-  const yt=[0,1,2,3,4].map(i=>y0+(y1-y0)*i/4),xt=[...Array(narrow?3:5)].map((_,i,a)=>x0+(x1-x0)*i/(a.length-1));
+  const xt=[...Array(wide?5:3)].map((_,i,a)=>x0+(x1-x0)*i/(a.length-1));
   const tf=t=>new Date(t).toLocaleString("ka-GE",S.days<=1?{hour:"2-digit",minute:"2-digit",hour12:false}:{day:"2-digit",month:"2-digit"});
   const path=pts=>pts.length===1?`M${X(pts[0][0])-3},${Y(pts[0][1])}h6`:pts.map((p,i)=>i?`H${X(p[0]).toFixed(1)}V${Y(p[1]).toFixed(1)}`:`M${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(""); // step line: a rate holds until it changes
-  svg.innerHTML=yt.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)" font-family="Space Grotesk">${fr(v)}</text>`).join("")+
-    xt.map((t,i)=>`<text x="${X(t)}" y="${H-8}" text-anchor="${i===0?"start":i===xt.length-1?"end":"middle"}" font-size="12" fill="var(--mute)">${tf(t)}</text>`).join("")+
+  const last=pts=>pts[pts.length-1];
+  // Direct labels at the right end (wide screens), nudged apart so none overlap.
+  let labels="";
+  if(wide){const items=[...L.map(l=>({y:Y(last(l.pts)[1]),t:l.bank,c:`var(${SLOTS[l.k]})`})),...(offPts.length?[{y:Y(last(offPts)[1]),t:"ოფიციალური",c:"var(--mute)"}]:[])].sort((a,b)=>a.y-b.y);
+    for(let i=1;i<items.length;i++)items[i].ly=Math.max(items[i].y,(items[i-1].ly??items[i-1].y)+15);if(items[0])items[0].ly=items[0].y;
+    const over=(items.at(-1)?.ly||0)-(H-P.b);if(over>0)items.forEach(it=>it.ly-=over);
+    labels=items.map(it=>`<line x1="${W-P.r+4}" x2="${W-P.r+10}" y1="${it.y}" y2="${it.ly}" stroke="${it.c}"/><text x="${W-P.r+13}" y="${it.ly+4}" font-size="12" font-weight="600" fill="var(--ink)">${esc(it.t.length>18?it.t.slice(0,17)+"…":it.t)}</text>`).join("")}
+  const better=S.dir==="buy"?"↓ იაფი":"↑ მეტი";
+  svg.innerHTML=ticks.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)" font-family="Space Grotesk">${v.toFixed(dec)}</text>`).join("")+
+    xt.map((t,i)=>`<text x="${X(t)}" y="${H-8}" text-anchor="${i===0?"start":i===xt.length-1?"end":"middle"}" font-size="12" fill="var(--mute)">${i===xt.length-1&&x1>Date.now()-36e5?"ახლა":tf(t)}</text>`).join("")+
+    `<text x="${P.l+6}" y="${S.dir==="buy"?H-P.b-6:P.t+12}" font-size="12" font-weight="700" fill="var(--good)">${better}</text>`+
     (offPts.length?`<path d="${path(offPts)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/>`:"")+
-    lines.map(l=>`<path d="${path(l.pts)}" fill="none" stroke="var(${SLOTS[l.k]})" stroke-width="2" stroke-linejoin="round"/>`).join("")+
-    lines.map(l=>{const p=l.pts[l.pts.length-1];return `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="var(${SLOTS[l.k]})" stroke="var(--soft)" stroke-width="2"/>`}).join("")+
+    L.map(l=>`<path d="${path(l.pts)}" fill="none" stroke="var(${SLOTS[l.k]})" stroke-width="${l===L[0]?3:2.5}" stroke-linejoin="round"/>`).join("")+
+    L.map(l=>{const p=last(l.pts);return `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(${SLOTS[l.k]})" stroke="var(--soft)" stroke-width="2"/>`}).join("")+labels+
     `<line id="xh" y1="${P.t}" y2="${H-P.b}" stroke="var(--mute)" visibility="hidden"/><rect x="${P.l}" y="${P.t}" width="${W-P.l-P.r}" height="${H-P.t-P.b}" fill="transparent" id="hit"/>`;
-  $("hNote").textContent=`${S.days===1?"ბოლო 24 საათი":"ბოლო "+S.days+" დღე"} · წყვეტილი — ეროვნული ბანკის ოფიციალური კურსი.`;
-  const names=Object.fromEntries(hist.series.map(s=>[s.slug,s.bank]));
+  $("hNote").textContent=`${CHN[S.ch]} · ხაზი იცვლება მხოლოდ მაშინ, როცა ბანკი კურსს ცვლის. წყვეტილი — ეროვნული ბანკის ოფიციალური კურსი.`;
   const at=(pts,t)=>{let v=null;for(const p of pts){if(p[0]<=t)v=p[1];else break}return v};
   const hit=$("hit"),tip=$("tip"),xh=$("xh");
   hit.onpointermove=e=>{const r=svg.getBoundingClientRect(),t=x0+(e.clientX-r.left-P.l)/(W-P.l-P.r)*(x1-x0);
     const times=[...new Set(all.map(p=>p[0]))].sort((a,b)=>a-b),tt=times.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a,times[0]);
     xh.setAttribute("x1",X(tt));xh.setAttribute("x2",X(tt));xh.setAttribute("visibility","visible");
-    const items=lines.map(l=>[`<span><span class="sw" style="background:var(${SLOTS[l.k]})"></span> ${esc(names[l.s])}</span>`,at(l.pts,tt)]).concat(offPts.length?[["ოფიციალური",at(offPts,tt)]]:[]).filter(x=>x[1]!=null).sort((a,b)=>S.dir==="buy"?a[1]-b[1]:b[1]-a[1]);
+    const items=L.map(l=>[`<span><span class="sw" style="background:var(${SLOTS[l.k]})"></span> ${esc(l.bank)}</span>`,at(l.pts,tt)]).concat(offPts.length?[["ოფიციალური",at(offPts,tt)]]:[]).filter(x=>x[1]!=null).sort((a,b)=>S.dir==="buy"?a[1]-b[1]:b[1]-a[1]);
     tip.innerHTML=`<strong>${dtm(tt)}</strong>`+items.map(([n,v])=>`<div><span>${n}</span><b class="num">${fr(v)}</b></div>`).join("");
     tip.style.display="block";tip.style.left=Math.min(Math.max(8,X(tt)+12),W-tip.offsetWidth-8)+"px";tip.style.top=P.t+"px"};
   hit.onpointerleave=()=>{tip.style.display="none";xh.setAttribute("visibility","hidden")};
