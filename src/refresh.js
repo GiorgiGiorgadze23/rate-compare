@@ -6,7 +6,8 @@ import { bankFor } from "./banks.js";
 import { launch, fetchOfficial, scrapeNbg, scrapeKursi, scrapeBloomberg } from "./scrape.js";
 
 export const CURRENCIES = (process.env.CURRENCIES || "USD,EUR,GBP,RUB,TRY,CHF").split(",").map((s) => s.trim().toUpperCase());
-export const CLIENT_TYPES = (process.env.CLIENT_TYPES || "individual")  // individuals only; set "individual,legal" to add companies.split(",").map((s) => s.trim());
+// Individuals only; set CLIENT_TYPES="individual,legal" to add companies.
+export const CLIENT_TYPES = (process.env.CLIENT_TYPES || "individual").split(",").map((s) => s.trim());
 
 const log = (...a) => console.log(new Date().toISOString(), "[refresh]", ...a);
 
@@ -47,7 +48,12 @@ export async function collect() {
             }
           }
           done.push(`${currency}/${type}`);
-        } catch (e) { failed.push(`${currency}/${type}: ${e.message}`); }
+        } catch (e) {
+          failed.push(`${currency}/${type}: ${e.message}`);
+          // NBG not answering at all: stop for this run (last good rates are kept) instead of
+          // spending ~2 minutes on every remaining table.
+          if (/Timeout/.test(e.message) && failed.filter((f) => /Timeout/.test(f)).length >= 2 && !done.length) break;
+        }
       }
     }
     results.nbg = { ok: quotes.length > 0, quotes, done, note: failed.join("; ") || null };
@@ -92,6 +98,6 @@ export function refresh() {
   return running;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   refresh().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });
 }

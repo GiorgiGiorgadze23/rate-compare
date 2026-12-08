@@ -45,6 +45,12 @@ async function main() {
   // Drop client types we no longer read (e.g. legal entities), so they are not kept forever.
   for (const s of Object.values(state.sources)) s.quotes = (s.quotes || []).filter((q) => q.client_type === "*" || TYPES.includes(q.client_type));
   write("state.json", state);
+  // Remove history files of client types we no longer read.
+  const hdir = path.join(DIR, "history");
+  for (const f of fs.existsSync(hdir) ? fs.readdirSync(hdir) : []) {
+    const type = f.split("-")[1];
+    if (!TYPES.includes(type)) fs.rmSync(path.join(hdir, f));
+  }
   writeLatest(state);
   await fetchLogos(state);
   console.log("static files written to", DIR);
