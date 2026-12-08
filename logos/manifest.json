@@ -1,91 +1,106 @@
 {
  "hashbank": {
+  "v": 2,
   "file": "hashbank.svg",
-  "at": "2026-12-08T07:16:21.738Z",
+  "at": "2026-12-08T07:27:31.782Z",
   "src": "https://hashbank.ge/icons/logos/favicon.svg",
   "fallback": false
  },
  "terabank": {
+  "v": 2,
   "file": "terabank.png",
-  "at": "2026-12-08T07:16:35.722Z",
+  "at": "2026-12-08T07:27:51.401Z",
   "src": "https://terabank.ge/m/i/favicons/apple-touch-icon.png?8.49.0.0-ccc4d5aa6a744a279b39dda3316375ac",
   "fallback": false
  },
  "silkbank": {
+  "v": 2,
   "file": "silkbank.png",
-  "at": "2026-12-08T07:16:39.343Z",
+  "at": "2026-12-08T07:27:35.504Z",
   "src": "https://silkbank.ge/uploads/2024/06/android-chrome-512x512-2.png",
   "fallback": false
  },
  "credo": {
+  "v": 2,
   "file": "credo.ico",
-  "at": "2026-12-08T07:16:43.751Z",
+  "at": "2026-12-08T07:27:28.619Z",
   "src": "https://credobank.ge/images/favicon.ico",
   "fallback": false
  },
  "ziraat": {
+  "v": 2,
   "file": "ziraat.png",
-  "at": "2026-12-08T07:16:51.826Z",
+  "at": "2026-12-08T07:28:25.710Z",
   "src": "https://ziraatbank.ge/media/hkfjhysg/favicon180x180.png",
   "fallback": false
  },
  "halyk": {
+  "v": 2,
   "file": "halyk.png",
-  "at": "2026-12-08T07:16:55.586Z",
+  "at": "2026-12-08T07:28:00.127Z",
   "src": "https://halykbank.ge/m/i/favicons/apple-touch-icon.png",
   "fallback": false
  },
  "isbank": {
+  "v": 2,
   "file": "isbank.png",
-  "at": "2026-12-08T07:16:57.610Z",
+  "at": "2026-12-08T07:28:14.634Z",
   "src": "google-s2",
   "fallback": false
  },
  "liberty": {
+  "v": 2,
   "file": "liberty.png",
-  "at": "2026-12-08T07:17:08.534Z",
+  "at": "2026-12-08T07:28:12.343Z",
   "src": "https://libertybank.ge/m/i/favicons/apple-touch-icon.png",
   "fallback": false
  },
  "pasha": {
+  "v": 2,
   "file": "pasha.png",
-  "at": "2026-12-08T07:17:10.482Z",
+  "at": "2026-12-08T07:28:36.760Z",
   "src": "google-s2",
   "fallback": false
  },
  "tbc": {
+  "v": 2,
   "file": "tbc.png",
-  "at": "2026-12-08T07:17:13.554Z",
+  "at": "2026-12-08T07:28:17.693Z",
   "src": "https://tbcbank.ge/assets/tbc-ge/icons/apple_180x180.png",
   "fallback": false
  },
  "basis": {
+  "v": 2,
   "file": "basis.ico",
-  "at": "2026-12-08T07:17:20.806Z",
+  "at": "2026-12-08T07:28:34.618Z",
   "src": "https://bb.ge/favicon.ico",
   "fallback": false
  },
  "bog": {
+  "v": 2,
   "file": "bog.png",
-  "at": "2026-12-08T07:17:24.162Z",
+  "at": "2026-12-08T07:28:29.133Z",
   "src": "https://bankofgeorgia.ge/assets/manifest/icon-180x180.png",
   "fallback": false
  },
  "procredit": {
+  "v": 2,
   "file": "procredit.ico",
-  "at": "2026-12-08T07:17:29.694Z",
+  "at": "2026-12-08T07:28:42.756Z",
   "src": "https://procreditbank.ge/sites/default/files/favicon.ico",
   "fallback": false
  },
  "kursi": {
+  "v": 2,
   "file": "kursi.ico",
-  "at": "2026-12-08T07:17:31.424Z",
+  "at": "2026-12-08T07:28:44.960Z",
   "src": "https://kursi.ge/favicon.ico",
   "fallback": false
  },
  "cartu": {
+  "v": 2,
   "file": "cartu.png",
-  "at": "2026-12-08T07:22:02.415Z",
+  "at": "2026-12-08T07:27:56.432Z",
   "src": "https://www.cartubank.ge/assets/images/for_fb.png",
   "fallback": false
  }
