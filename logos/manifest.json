@@ -103,5 +103,12 @@
   "at": "2026-12-08T07:27:56.432Z",
   "src": "https://www.cartubank.ge/assets/images/for_fb.png",
   "fallback": false
+ },
+ "crystal": {
+  "v": 2,
+  "file": "crystal.png",
+  "at": "2026-12-10T19:34:08.217Z",
+  "src": "https://crystal.ge/app/themes/crystal/resources/images/favicon/apple-touch-icon.png",
+  "fallback": false
  }
 }
