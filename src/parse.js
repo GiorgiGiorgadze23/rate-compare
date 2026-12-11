@@ -12,9 +12,11 @@ const toNum = (s) => Number(String(s).replace(",", "."));
  * Rates are returned per ONE unit of currency (divided by the official quantity, e.g. 100 RUB).
  */
 export function parseNbgText(text) {
-  const start = text.indexOf("ეროვნული ბანკის ოფიციალური კურსი");
+  const sm = text.match(/ეროვნული ბანკის ოფიციალური კურსი|official exchange rate[^\n]*/i);
+  const start = sm ? sm.index : -1;
   if (start < 0) throw new Error("NBG: rates block not found");
-  let end = text.indexOf("კალკულატორზე გადასვლა", start);
+  const em = text.slice(start).search(/კალკულატორზე გადასვლა|go to (the )?calculator|data export|მონაცემების ექსპორტი/i);
+  let end = em < 0 ? -1 : start + em;
   if (end < 0) end = text.length;
   const lines = text.slice(start, end).split("\n").map((l) => l.trim()).filter(Boolean).slice(1);
 
@@ -26,14 +28,15 @@ export function parseNbgText(text) {
   // Channel headers sit between "ბანკი" and the first bank row.
   const channels = [];
   let i = 1;
-  if (lines[i] === "ბანკი") i++;
-  const isHeaderNoise = (l) => l === "ყიდვა" || l === "გაყიდვა";
+  if (/^(ბანკი|bank)$/i.test(lines[i])) i++;
+  // NBG sometimes renders the headers in English (Internet bank / Branch / Mobile bank, Buy / Sell).
+  const isHeaderNoise = (l) => /^(ყიდვა|გაყიდვა|buy|sell)$/i.test(l);
   while (i < lines.length && !NUM.test(lines[i + 1] || "") && !DASH.test(lines[i + 1] || "")) {
     const l = lines[i];
     if (!isHeaderNoise(l)) {
-      if (l.includes("ინტერნეტ")) channels.push("i");
-      else if (l.includes("ფილიალ")) channels.push("f");
-      else if (l.includes("მობაილ")) channels.push("m");
+      if (/ინტერნეტ|internet/i.test(l)) channels.push("i");
+      else if (/ფილიალ|branch/i.test(l)) channels.push("f");
+      else if (/მობაილ|mobile/i.test(l)) channels.push("m");
       else break; // first bank name with header-like look — stop
     }
     i++;

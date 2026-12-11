@@ -47,8 +47,11 @@ export async function collect() {
   try {
     // 2. NBG commercial tables: every currency × client type.
     const quotes = [], failed = [], done = [];
+    // Time budget for NBG, so a slow day cannot push the whole run past its limit (tables not read keep their last good rates).
+    const deadline = Date.now() + Number(process.env.NBG_BUDGET_MIN || 9) * 60e3;
     for (const type of CLIENT_TYPES) {
       for (const currency of CURRENCIES) {
+        if (Date.now() > deadline) { failed.push(`${currency}/${type}: skipped, NBG time budget used up`); continue; }
         try {
           const t = await attempt(`nbg ${currency}/${type}`, () => scrapeNbg(browser, currency, type, official));
           for (const row of t.rows) {

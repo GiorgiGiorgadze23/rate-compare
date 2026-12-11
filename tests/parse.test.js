@@ -77,3 +77,13 @@ test("rate boards without a table: rico.ge and valuto.ge layouts", async () => {
   const { rates } = normaliseTable(val, { USD: 2.588, GBP: 3.3732, RUB: 0.0314 }, ["USD", "GBP", "RUB"]);
   assert.ok(rates.RUB && rates.GBP && rates.USD);
 });
+
+test("NBG table with English headers (as served on some loads)", () => {
+  const en = fx("nbg-usd.txt").replace(/^ინტერნეტ ბანკი$/m, "Internet bank").replace(/^ფილიალი \(უნაღდო\)$/m, "Branch (non-cash)")
+    .replace(/^მობაილ ბანკი$/m, "Mobile bank").replace(/^ყიდვა$/gm, "Buy").replace(/^გაყიდვა$/gm, "Sell").replace(/^ბანკი$/m, "Bank");
+  const t = parseNbgText(en);
+  assert.deepEqual(t.channels, ["i", "f", "m"]);
+  assert.equal(t.rows.length, 4);
+  const full = en.replace("ეროვნული ბანკის ოფიციალური კურსი", "Official exchange rate of the National Bank").replace("კალკულატორზე გადასვლა", "Go to calculator");
+  assert.equal(parseNbgText(full).rows.length, 4);
+});
