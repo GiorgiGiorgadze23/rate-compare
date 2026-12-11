@@ -322,7 +322,7 @@ const r2=n=>Math.round(Number(R2.format(n))*100); // amount in hundredths, round
 const tm=t=>new Date(t).toLocaleString("ka-GE",{hour:"2-digit",minute:"2-digit",hour12:false});
 const dtm=t=>new Date(t).toLocaleString("ka-GE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
 const CHN={i:"ინტერნეტ ბანკი",m:"მობაილ ბანკი",f:"ფილიალი"},CHIN={i:"ინტერნეტ ბანკში",m:"მობაილ ბანკში",f:"ფილიალში"};
-const SRC={nbg:"ეროვნული ბანკი (კომერციული კურსები)",kursi:"kursi.ge",goacredit:"goacredit.ge",girocredit:"girocredit.ge",bloomberg:"Bloomberg",official:"ეროვნული ბანკი (ოფიციალური)"};
+const SRC={nbg:"ეროვნული ბანკი (კომერციული კურსები)",kursi:"kursi.ge",goacredit:"goacredit.ge",girocredit:"girocredit.ge",valuto:"valuto.ge",rico:"rico.ge (რიკო ექსპრესი)",bloomberg:"Bloomberg",official:"ეროვნული ბანკი (ოფიციალური)"};
 const SLOTS=["--s1","--s2","--s3","--s4","--s5"];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -556,7 +556,7 @@ const ro=new ResizeObserver(()=>draw());ro.observe($("fig"));
 /* ---------- bank details ---------- */
 // The drawer and its backdrop live on <body>, outside the sticky left column, so nothing in the list can paint over them.
 document.body.append($("scrim"),$("bsheet"));
-const SITES={hashbank:"hashbank.ge",terabank:"terabank.ge",silkbank:"silkbank.ge",credo:"credobank.ge",ziraat:"ziraatbank.ge",halyk:"halykbank.ge",isbank:"isbank.ge",cartu:"cartubank.ge",pasha:"pashabank.ge",tbc:"tbcbank.ge",liberty:"libertybank.ge",basis:"bb.ge",bog:"bankofgeorgia.ge",procredit:"procreditbank.ge",crystal:"crystal.ge",kursi:"kursi.ge",goacredit:"goacredit.ge",girocredit:"girocredit.ge"};
+const SITES={hashbank:"hashbank.ge",terabank:"terabank.ge",silkbank:"silkbank.ge",credo:"credobank.ge",ziraat:"ziraatbank.ge",halyk:"halykbank.ge",isbank:"isbank.ge",cartu:"cartubank.ge",pasha:"pashabank.ge",tbc:"tbcbank.ge",liberty:"libertybank.ge",basis:"bb.ge",bog:"bankofgeorgia.ge",procredit:"procreditbank.ge",crystal:"crystal.ge",kursi:"kursi.ge",goacredit:"goacredit.ge",girocredit:"girocredit.ge",valuto:"valuto.ge",rico:"rico.ge"};
 let openSlug=null;
 const ord=k=>k===1?"1-ლი":k+"-ე";
 function rankOf(d,slug,c,ch,dir){const key=dir==="buy"?"sell":"buy";const rs=rowsFor(d,c,ch,key).sort((a,b)=>dir==="buy"?a[key]-b[key]:b[key]-a[key]);

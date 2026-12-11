@@ -1,6 +1,6 @@
 // Browser side: open each source in headless Chromium and hand its visible text to the parsers.
 import { chromium } from "playwright";
-import { parseNbgText, parseKursiText, parseBloombergText } from "./parse.js";
+import { parseNbgText, parseKursiText, parseBloombergText, parseRateText } from "./parse.js";
 
 export const NBG_URL = "https://nbg.gov.ge/currency-rates";
 export const NBG_OFFICIAL_API = "https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/ka/json";
@@ -138,6 +138,8 @@ export async function scrapeRateTable(browser, url) {
         return out;
       });
       if (rows.length) return rows;
+      const fromText = parseRateText(await page.evaluate(() => document.body.innerText)); // boards built from divs
+      if (fromText.length) return fromText;
       await sleep(500);
     }
     throw new Error("rate table not found");

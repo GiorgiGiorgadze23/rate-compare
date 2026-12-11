@@ -10,7 +10,7 @@
 | [nbg.gov.ge/currency-rates](https://nbg.gov.ge/currency-rates) | ყველა ბანკის ყიდვა/გაყიდვა — ინტერნეტ ბანკი, ფილიალი, მობაილ ბანკი; ფიზიკური და იურიდიული პირი | Playwright (გვერდი ბრაუზერში იტვირთება) |
 | NBG JSON API | ოფიციალური კურსი | პირდაპირ `fetch` — ასევე ამოწმებს, რომ ცხრილი სწორ ვალუტაზე გადაირთო |
 | [kursi.ge](https://kursi.ge) | Kursi.ge-ს საკუთარი კურსი | Playwright |
-| [goacredit.ge](https://goacredit.ge), [girocredit.ge](https://girocredit.ge/web/) | გადამცვლელების კურსი (100/1000 ერთეულზე მოცემული ავტომატურად გადაიყვანება; ოფიციალურიდან შეუძლებლად დაშორებული ციფრი არ ჩანს) | Playwright, HTML ცხრილი |
+| [goacredit.ge](https://goacredit.ge), [girocredit.ge](https://girocredit.ge/web/), [valuto.ge](https://valuto.ge/valutis-konvertacia/), [rico.ge](https://www.rico.ge/) | გადამცვლელების კურსი (100/1000 ერთეულზე მოცემული ავტომატურად გადაიყვანება; ოფიციალურიდან შეუძლებლად დაშორებული ციფრი არ ჩანს) | Playwright, HTML ცხრილი |
 | [libertybank.ge](https://libertybank.ge) | Bloomberg USD/GEL (bloomberg.com ავტომატურ წაკითხვას ბლოკავს) | Playwright |
 
 ვალუტები: `USD, EUR, GBP, RUB, TRY, CHF` (ცვლადით `CURRENCIES`).

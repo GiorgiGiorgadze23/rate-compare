@@ -22,6 +22,7 @@ const EXCHANGES = [
   ["Kursi.ge", "kursi", "kursi.ge"],
   ["GoaCredit", "goacredit", "goacredit.ge", ["გოაკრედიტი"]],
   ["GiroCredit", "girocredit", "girocredit.ge", ["გიროკრედიტი"]],
+  ["Valuto", "valuto", "valuto.ge", ["ვალუტო"]],
 ];
 
 // NBG sometimes prints names in English (e.g. on the first, unfiltered table), so both are listed.

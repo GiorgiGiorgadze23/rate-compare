@@ -64,3 +64,16 @@ test("exchange points are their own kind", async () => {
   const { kindOf } = await import("../src/banks.js");
   assert.equal(kindOf("kursi"), "exchange"); assert.equal(kindOf("girocredit"), "exchange"); assert.equal(kindOf("tbc"), "bank");
 });
+
+test("rate boards without a table: rico.ge and valuto.ge layouts", async () => {
+  const { parseRateText, normaliseTable } = await import("../src/parse.js");
+  const rico = parseRateText(fx("rico.txt"));
+  assert.deepEqual(rico[0], ["USD", 2.585, 2.589]);
+  assert.ok(Math.abs(rico.find((r) => r[0] === "RUB")[1] - 0.0291) < 1e-9); // unit 100 printed → per 1
+  assert.ok(!rico.some((r) => r[0] === "EUR" && r[1] < 2)); // the USD-EUR cross row is not read as EUR
+  const val = parseRateText(fx("valuto.txt"));
+  assert.deepEqual(val.find((r) => r[0] === "USD"), ["USD", 2.585, 2.589]); // not the official 2.5880
+  assert.deepEqual(val.find((r) => r[0] === "RUB"), ["RUB", 0.0256, 0.0314]); // RUR → RUB
+  const { rates } = normaliseTable(val, { USD: 2.588, GBP: 3.3732, RUB: 0.0314 }, ["USD", "GBP", "RUB"]);
+  assert.ok(rates.RUB && rates.GBP && rates.USD);
+});

@@ -10,6 +10,9 @@ import { normaliseTable } from "./parse.js";
 export const EXCHANGE_SITES = [
   { slug: "goacredit", name: "GoaCredit", url: "https://goacredit.ge/" },
   { slug: "girocredit", name: "GiroCredit", url: "https://girocredit.ge/web/" },
+  { slug: "valuto", name: "Valuto", url: "https://valuto.ge/valutis-konvertacia/" },
+  // Rico Express is on the NBG list too, but publishes no rates there; its own site has them.
+  { slug: "rico", name: "რიკო ექსპრესი", url: "https://www.rico.ge/" },
 ];
 
 export const CURRENCIES = (process.env.CURRENCIES || "USD,EUR,GBP,RUB,TRY,CHF").split(",").map((s) => s.trim().toUpperCase());

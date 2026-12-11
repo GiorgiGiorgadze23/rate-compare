@@ -90,11 +90,45 @@ export function normaliseTable(rows, official, currencies, maxDev = 0.05) {
     if (!off) continue;
     const q = 10 ** Math.round(Math.log10(((b + s) / 2) / off)); // 1, 10, 100, 1000…
     const buy = b / q, sell = s / q;
-    // Plausible: both within 12% of the official rate, and the buy/sell pair around it (5% slack,
+    // Plausible: both within 25% of the official rate, and the buy/sell pair around it (5% slack,
     // cash RUB/TRY can sit a little off). GBP 3.08/3.13 against an official 3.35 fails both.
-    const near = (v) => Math.abs(v - off) / off <= 0.12;
+    const near = (v) => Math.abs(v - off) / off <= 0.25; // cash RUB can be bought ~20% under the official rate
     if (!near(buy) || !near(sell) || sell < buy || buy > off * (1 + maxDev) || sell < off * (1 - maxDev)) { dropped.push(`${code} ${b}/${s}`); continue; }
     out[code] = [buy, sell];
   }
   return { rates: out, dropped };
+}
+
+const CODE_ALIAS = { RUR: "RUB" };
+/**
+ * Rate boards built from blocks of text instead of a table. Two layouts are understood:
+ *   rico.ge:   "USD" / "1" / "2.5850" / "2.5890"                 (code, unit, buy, sell)
+ *   valuto.ge: "USD / ამერიკული დოლარი" / "2.5880" / "ოფიციალური კურსი" / "2.5850" / "ყიდვა" / "2.5890" / "გაყიდვა"
+ * Returns rows [code, buy, sell] per ONE unit when the unit is printed (otherwise as printed).
+ */
+export function parseRateText(text) {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const head = /^(?:(\d+)\s+)?([A-Z]{3})(?:\s*\/.*)?$/, isNum = (s) => /^\d+(?:[.,]\d+)?$/.test(s);
+  const rows = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(head);
+    if (!m) continue;
+    const code = CODE_ALIAS[m[2]] || m[2];
+    let unit = m[1] ? Number(m[1]) : null;
+    const block = [];
+    for (let j = i + 1; j < Math.min(lines.length, i + 9) && !head.test(lines[j]); j++) block.push(lines[j]);
+    let buy, sell;
+    const bi = block.indexOf("ყიდვა"), si = block.indexOf("გაყიდვა");
+    if (bi > 0 && si > 0 && isNum(block[bi - 1]) && isNum(block[si - 1])) { buy = block[bi - 1]; sell = block[si - 1]; }
+    else {
+      const nums = [];
+      for (const l of block) { if (isNum(l)) nums.push(l); else break; }
+      if (nums.length >= 3 && /^(1|10|100|1000)$/.test(nums[0])) { unit = Number(nums[0]); [buy, sell] = [nums[1], nums[2]]; }
+      else if (nums.length >= 2) [buy, sell] = nums;
+    }
+    if (buy === undefined) continue;
+    const q = unit || 1, n = (s) => Number(String(s).replace(",", ".")) / q;
+    rows.push([code, n(buy), n(sell)]);
+  }
+  return rows;
 }
