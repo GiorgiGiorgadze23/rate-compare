@@ -264,6 +264,7 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 .aform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;background:var(--soft);padding:14px;border-radius:16px}
 .aform label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .aform .full{grid-column:1/-1}
+@media(min-width:900px){.aform .abtn{display:block}} /* .done is hidden on desktop for the settings sheet; not this one */
 .alist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
 .alist li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:var(--soft)}
 .alist li.hit{background:var(--lime);color:var(--limeink)}
@@ -277,7 +278,7 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
     <label>მინდა<select id="aDir" class="inp"><option value="buy">ვიყიდო</option><option value="sell">გავყიდო</option></select></label>
     <label>ვალუტა<select id="aCur" class="inp"></select></label>
     <label class="full"><span id="aLbl">როცა კურსი ≤</span><input id="aVal" class="inp num" type="number" step="0.0001" inputmode="decimal" required></label>
-    <button class="done full" type="submit">დამატება</button>
+    <button class="done abtn full" type="submit">დამატება</button>
   </form>
   <ul class="alist" id="aList"></ul>
   <div class="banner" id="banner" role="alert"></div>
