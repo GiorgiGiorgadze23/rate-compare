@@ -9,3 +9,10 @@ export function mergeSource(prev = {}, r, at) {
   const kept = (prev.quotes || []).filter((q) => !got.has(`${q.currency}/${q.client_type}`)).map((q) => ({ ...q, at: q.at || prev.at }));
   return { at, lastTry: at, ok: true, note: r.note, seed: false, quotes: [...stamped, ...kept] };
 }
+
+// One bank, one currency, two sources (e.g. Rico Express: NBG's table and its own site):
+// keep the NBG channel rates and drop the single all-channels rate.
+export function dropDuplicates(rows) {
+  const perChannel = new Set(rows.filter((r) => r.channel !== "*").map((r) => `${r.slug}|${r.currency}`));
+  return rows.filter((r) => r.channel !== "*" || !perChannel.has(`${r.slug}|${r.currency}`));
+}

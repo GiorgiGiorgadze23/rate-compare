@@ -87,6 +87,9 @@ export async function scrapeNbg(browser, currency, clientType, officialRates) {
         lastErr = new Error(`NBG: table shows official ${p.official.rate}, expected ${currency} ${expect}`);
       } catch (e) { lastErr = e; }
     }
+    const txt = await tableText(page);
+    const i = txt.search(/ეროვნული ბანკის ოფიციალური კურსი|official exchange rate/i);
+    lastErr.message += ` | page: ${JSON.stringify(txt.slice(Math.max(0, i), Math.max(0, i) + 260))}`;
     throw lastErr;
   } finally {
     await page.close();

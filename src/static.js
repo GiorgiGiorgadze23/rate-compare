@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect, CURRENCIES, CLIENT_TYPES } from "./refresh.js";
-import { mergeSource } from "./merge.js";
+import { mergeSource, dropDuplicates } from "./merge.js";
 import { bankFor, kindOf } from "./banks.js";
 import { refreshLogos } from "./logos.js";
 import { launch } from "./scrape.js";
@@ -76,7 +76,7 @@ async function main() {
 }
 
 function writeLatest(state) {
-  const rows = Object.values(state.sources).flatMap((s) => s.quotes || []);
+  const rows = dropDuplicates(Object.values(state.sources).flatMap((s) => s.quotes || []));
   const sources = Object.fromEntries(Object.entries(state.sources).map(([k, s]) => [k, { at: s.at || null, ok: s.ok, lastTry: s.lastTry, note: s.ok ? null : s.note, seed: !!s.seed }]));
   const official = Object.fromEntries(rows.filter((r) => r.slug === "nbg").map((r) => [r.currency, r.buy]));
   const bloomberg = Object.fromEntries(rows.filter((r) => r.slug === "bloomberg").map((r) => [r.currency, [r.buy, r.sell]]));

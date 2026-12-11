@@ -19,3 +19,15 @@ test("a source that failed entirely keeps everything and is marked failed", () =
   const m = mergeSource(prev, { ok: false, quotes: [], note: "x" }, "T2");
   assert.equal(m.ok, false); assert.equal(m.lastTry, "T2"); assert.equal(m.quotes.length, 1);
 });
+
+test("a bank with NBG channel rates is not listed again from its own site", async () => {
+  const { dropDuplicates } = await import("../src/merge.js");
+  const rows = [
+    { slug: "rico", currency: "USD", channel: "i", buy: 2.585, sell: 2.589 },
+    { slug: "rico", currency: "USD", channel: "*", buy: 2.585, sell: 2.589 },
+    { slug: "rico", currency: "CHF", channel: "*", buy: 2.97, sell: 3.01 },
+  ];
+  const out = dropDuplicates(rows);
+  assert.equal(out.length, 2);
+  assert.ok(out.some((r) => r.currency === "CHF" && r.channel === "*")); // only the site has CHF: kept
+});

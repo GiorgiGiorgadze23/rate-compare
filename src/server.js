@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { DATA_DIR, latest, history, isEmpty, saveRun } from "./db.js";
 import { bankBySlug } from "./banks.js";
 import { refresh, CURRENCIES } from "./refresh.js";
+import { dropDuplicates } from "./merge.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PORT || 3000);
@@ -34,7 +35,7 @@ app.get("/api/rates", (req, res) => {
   const types = [...new Set(rows.map((r) => r.client_type).filter((t) => t !== "*"))];
   res.set("Cache-Control", "no-store").json({
     type, types, currencies: CURRENCIES, sources, official, bloomberg,
-    rates: pick((r) => r.slug !== "nbg" && r.slug !== "bloomberg"),
+    rates: dropDuplicates(pick((r) => r.slug !== "nbg" && r.slug !== "bloomberg")),
   });
 });
 
