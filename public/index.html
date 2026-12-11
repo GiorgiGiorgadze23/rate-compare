@@ -73,7 +73,8 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 .swap[aria-pressed=true]{background:var(--lime);color:var(--limeink);border-color:var(--lime)}
 .ans{border-top:1px dashed #3a3d43;padding-top:14px;display:grid;gap:6px}
 .ans .k{font-size:13px;color:#a7a9ae}
-.who{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.who{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;line-height:1.2}
+.kindtag{display:block;font-size:12px;font-weight:500;color:#a7a9ae}
 .big{font:700 clamp(36px,10vw,46px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;white-space:normal}
 .big small{display:block;font:500 13px "Noto Sans Georgian",sans-serif;color:#a7a9ae;letter-spacing:0;margin-bottom:2px}
 .rate{font-size:13px;color:#a7a9ae;white-space:normal}
@@ -373,7 +374,8 @@ function render(){
   const allRows=rowsFor(d,S.cur,S.ch,key);
   $("nAll").textContent=allRows.length;$("nBank").textContent=allRows.filter(r=>!isEx(d,r.slug)).length;$("nEx").textContent=allRows.filter(r=>isEx(d,r.slug)).length;
   const rows=allRows.filter(r=>kindOk(d,r)).map(r=>{const rate=r[key];return {...r,rate,total:gel?amt/rate:amt*rate}});
-  const cmp=(a,b)=>S.dir==="buy"?a.rate-b.rate:b.rate-a.rate;rows.sort(cmp);
+  const cmp=(a,b)=>(S.dir==="buy"?a.rate-b.rate:b.rate-a.rate)||((a.sell-a.buy)-(b.sell-b.buy))||String(a.bank).localeCompare(b.bank,"ka"); // tie: narrower spread first
+  rows.sort(cmp);
   const lowerBetter=(S.dir==="buy")!==gel; // paying ₾, or needing currency: less is better
   const nb=d.official[S.cur],tu=gel?" "+S.cur:" ₾";
   const myName=S.my?(d.rates.find(r=>r.slug===S.my)||{}).bank:null;
@@ -391,10 +393,13 @@ function render(){
     $("rank").innerHTML=`<li class="empty">${S.kind==="ex"?`გადამცვლელებს ${S.cur}-ის კურსი არ აქვთ — სცადეთ სხვა ვალუტა ან „ყველა“.`:"კურსები არ არის — სცადეთ სხვა არხი ან ვალუტა."}</li>`;$("missing").textContent="";return}
   const best=rows[0],worst=rows[rows.length-1];
   const verb=S.dir==="buy"?(gel?"მიიღებთ":"გადაიხდით"):(gel?"დაგჭირდებათ":"მიიღებთ");
-  $("rK").textContent=`საუკეთესო ${S.kind==="ex"?"გადამცვლელებში":S.kind==="bank"?"ბანკებში":""}${S.kind==="all"?CHIN[S.ch]:S.kind==="bank"?" · "+CHN[S.ch]:""} · ${A}-ის ${S.dir==="buy"?"ყიდვა":"გაყიდვა"}`;
-  $("rWho").innerHTML=logo(best.slug,best.bank)+`<span>${esc(best.bank)}</span>`;
+  // Say what the best offer is: an exchange point has one rate for everyone, a bank's depends on the channel.
+  const bestEx=isEx(d,best.slug);
+  $("rK").textContent=`საუკეთესო ${S.kind==="ex"?"გადამცვლელებში":S.kind==="bank"?"ბანკებში":"შეთავაზება"} · ${A}-ის ${S.dir==="buy"?"ყიდვა":"გაყიდვა"}`;
+  $("rWho").innerHTML=logo(best.slug,best.bank)+`<span>${esc(best.bank)}<small class="kindtag">${bestEx?"გადამცვლელი":"ბანკი · "+CHN[S.ch]}</small></span>`;
   $("rTotal").innerHTML=`<small>${verb}</small>${fmt(best.total,2)}${tu}`;
-  $("rRate").textContent=`1 ${S.cur} = ${fr(best.rate)} ₾`+(nb?` · ოფიციალური ${fr(nb)} ₾`:"");
+  const ties=rows.slice(1).filter(r=>r2(r.total)===r2(best.total));
+  $("rRate").textContent=`1 ${S.cur} = ${fr(best.rate)} ₾`+(nb?` · ოფიციალური ${fr(nb)} ₾`:"")+(ties.length?` · იგივე კურსი: ${ties.map(r=>r.bank).join(", ")}`:"");
   // the chip compares with your offer, else your bank, else the worst offer
   const wordNeed=gel&&S.dir==="sell"?"ნაკლები დაგჭირდებათ":lowerBetter?"დაზოგავთ":"მეტს მიიღებთ";
   const dd=(x,y)=>Math.abs(r2(x.total)-r2(y.total))/100;
