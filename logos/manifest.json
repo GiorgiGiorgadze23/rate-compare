@@ -110,5 +110,26 @@
   "at": "2026-12-10T19:34:08.217Z",
   "src": "https://crystal.ge/app/themes/crystal/resources/images/favicon/apple-touch-icon.png",
   "fallback": false
+ },
+ "rico": {
+  "v": 2,
+  "file": "rico.png",
+  "at": "2026-12-11T10:43:15.745Z",
+  "src": "https://www.rico.ge/assets/brand-logo.png",
+  "fallback": false
+ },
+ "goacredit": {
+  "v": 2,
+  "file": "goacredit.ico",
+  "at": "2026-12-11T10:43:20.944Z",
+  "src": "https://goacredit.ge/icon.ico",
+  "fallback": false
+ },
+ "girocredit": {
+  "v": 2,
+  "file": "girocredit.png",
+  "at": "2026-12-11T10:43:28.317Z",
+  "src": "https://girocredit.ge/wp-content/uploads/2018/05/imageedit_3_5138331100.png",
+  "fallback": false
  }
 }
