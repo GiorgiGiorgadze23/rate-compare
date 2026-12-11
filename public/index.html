@@ -362,7 +362,8 @@ function renderControls(){
 }
 $("freshBtn").addEventListener("click",()=>{location.hash="rates"});
 
-function rowsFor(d,c,ch,key){return d.rates.filter(r=>r.currency===c&&(r.channel===ch||r.channel==="*")&&r[key]>0)}
+function rowsFor(d,c,ch,key){const rs=d.rates.filter(r=>r.currency===c&&(r.channel===ch||r.channel==="*")&&r[key]>0);
+  return rs.filter(r=>r.channel!=="*"||!rs.some(x=>x.slug===r.slug&&x.channel===ch))} // one row per bank: its channel rate wins over an all-channels one
 const isEx=(d,slug)=>(d.kinds||{})[slug]==="exchange"||slug==="kursi";
 const kindOk=(d,r)=>S.kind==="all"||(S.kind==="ex")===isEx(d,r.slug);
 

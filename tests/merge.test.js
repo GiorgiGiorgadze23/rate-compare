@@ -23,11 +23,13 @@ test("a source that failed entirely keeps everything and is marked failed", () =
 test("a bank with NBG channel rates is not listed again from its own site", async () => {
   const { dropDuplicates } = await import("../src/merge.js");
   const rows = [
-    { slug: "rico", currency: "USD", channel: "i", buy: 2.585, sell: 2.589 },
-    { slug: "rico", currency: "USD", channel: "*", buy: 2.585, sell: 2.589 },
+    ...["i", "m", "f"].map((channel) => ({ slug: "rico", currency: "USD", channel, client_type: "individual", buy: 2.585, sell: 2.589 })),
+    { slug: "rico", currency: "USD", channel: "*", client_type: "*", buy: 2.585, sell: 2.589 },
+    { slug: "rico", currency: "EUR", channel: "f", client_type: "individual", buy: 2.79, sell: 2.81 },
+    { slug: "rico", currency: "EUR", channel: "*", client_type: "*", buy: 2.79, sell: 2.80 },
     { slug: "rico", currency: "CHF", channel: "*", buy: 2.97, sell: 3.01 },
   ];
   const out = dropDuplicates(rows);
-  assert.equal(out.length, 2);
+  assert.equal(out.length, 6); // USD: NBG covers all channels → site row dropped; EUR: only branch → site row kept
   assert.ok(out.some((r) => r.currency === "CHF" && r.channel === "*")); // only the site has CHF: kept
 });

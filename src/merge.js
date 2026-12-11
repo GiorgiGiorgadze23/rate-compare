@@ -11,8 +11,11 @@ export function mergeSource(prev = {}, r, at) {
 }
 
 // One bank, one currency, two sources (e.g. Rico Express: NBG's table and its own site):
-// keep the NBG channel rates and drop the single all-channels rate.
+// the site's single all-channels rate is only dropped when NBG covers every channel;
+// otherwise the page shows NBG's rate where it has one and the site's rate elsewhere.
 export function dropDuplicates(rows) {
-  const perChannel = new Set(rows.filter((r) => r.channel !== "*").map((r) => `${r.slug}|${r.currency}`));
-  return rows.filter((r) => r.channel !== "*" || !perChannel.has(`${r.slug}|${r.currency}`));
+  const chans = new Map();
+  for (const r of rows) if (r.channel !== "*") { const k = `${r.slug}|${r.currency}|${r.client_type}`; (chans.get(k) || chans.set(k, new Set()).get(k)).add(r.channel); }
+  const full = (r) => [...chans.entries()].some(([k, s]) => k.startsWith(`${r.slug}|${r.currency}|`) && s.size >= 3);
+  return rows.filter((r) => r.channel !== "*" || !full(r));
 }
