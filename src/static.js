@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect, CURRENCIES, CLIENT_TYPES } from "./refresh.js";
 import { mergeSource } from "./merge.js";
-import { bankFor } from "./banks.js";
+import { bankFor, kindOf } from "./banks.js";
 import { refreshLogos } from "./logos.js";
 import { launch } from "./scrape.js";
 
@@ -84,6 +84,7 @@ function writeLatest(state) {
   for (const type of TYPES) {
     write(`latest-${type}.json`, {
       type, types, currencies: CURRENCIES, sources, official, bloomberg,
+      kinds: Object.fromEntries([...new Set(rows.map((r) => r.slug))].map((s) => [s, kindOf(s)])),
       rates: rows.filter((r) => (r.client_type === type || r.client_type === "*") && r.slug !== "nbg" && r.slug !== "bloomberg"),
     });
   }

@@ -3,7 +3,14 @@
 // Static mode (GitHub Pages) uses collect() from src/static.js instead.
 import { pathToFileURL } from "node:url";
 import { bankFor } from "./banks.js";
-import { launch, fetchOfficial, scrapeNbg, scrapeKursi, scrapeBloomberg } from "./scrape.js";
+import { launch, fetchOfficial, scrapeNbg, scrapeKursi, scrapeBloomberg, scrapeRateTable } from "./scrape.js";
+import { normaliseTable } from "./parse.js";
+
+// Exchange points with a plain rate table on their site (one rate, for everyone).
+export const EXCHANGE_SITES = [
+  { slug: "goacredit", name: "GoaCredit", url: "https://goacredit.ge/" },
+  { slug: "girocredit", name: "GiroCredit", url: "https://girocredit.ge/web/" },
+];
 
 export const CURRENCIES = (process.env.CURRENCIES || "USD,EUR,GBP,RUB,TRY,CHF").split(",").map((s) => s.trim().toUpperCase());
 // Individuals only; set CLIENT_TYPES="individual,legal" to add companies.
@@ -64,6 +71,18 @@ export async function collect() {
       results.kursi = { ok: true, note: null, quotes: Object.entries(k).map(([currency, [buy, sell]]) =>
         ({ bank: "Kursi.ge", slug: "kursi", currency, channel: "*", client_type: "*", buy, sell })) };
     } catch (e) { results.kursi = fail(e); }
+
+    // 3b. Other exchange points (rate tables on their sites).
+    for (const x of EXCHANGE_SITES) {
+      try {
+        if (!official) throw new Error("no official rates to check units against");
+        const rows = await attempt(x.slug, () => scrapeRateTable(browser, x.url));
+        const { rates, dropped } = normaliseTable(rows, official, CURRENCIES);
+        if (!Object.keys(rates).length) throw new Error("no usable rates" + (dropped.length ? `; dropped ${dropped.join(", ")}` : ""));
+        results[x.slug] = { ok: true, note: dropped.length ? `dropped (far from official): ${dropped.join(", ")}` : null,
+          quotes: Object.entries(rates).map(([currency, [buy, sell]]) => ({ bank: x.name, slug: x.slug, currency, channel: "*", client_type: "*", buy, sell })) };
+      } catch (e) { results[x.slug] = fail(e); }
+    }
 
     // 4. Bloomberg USD/GEL as published on libertybank.ge (bloomberg.com blocks automated reading).
     try {

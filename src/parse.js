@@ -76,3 +76,25 @@ export function parseBloombergText(text) {
   const [a, b] = [toNum(m[1]), toNum(m[2])];
   return { USD: [Math.min(a, b), Math.max(a, b)] };
 }
+
+/**
+ * Rows read from an exchange point's rate table ([code, buy, sell]) → per-unit rates for our currencies.
+ * Sites quote some currencies per 100 or 1000 units (RUB, AMD…): the unit is inferred from the official
+ * NBG rate. Rates that cannot be right next to the official one are treated as a site error and dropped.
+ */
+export function normaliseTable(rows, official, currencies, maxDev = 0.05) {
+  const out = {}, dropped = [];
+  for (const [code, b, s] of rows) {
+    if (!currencies.includes(code) || out[code] || !(b > 0) || !(s > 0)) continue;
+    const off = official[code];
+    if (!off) continue;
+    const q = 10 ** Math.round(Math.log10(((b + s) / 2) / off)); // 1, 10, 100, 1000…
+    const buy = b / q, sell = s / q;
+    // Plausible: both within 12% of the official rate, and the buy/sell pair around it (5% slack,
+    // cash RUB/TRY can sit a little off). GBP 3.08/3.13 against an official 3.35 fails both.
+    const near = (v) => Math.abs(v - off) / off <= 0.12;
+    if (!near(buy) || !near(sell) || sell < buy || buy > off * (1 + maxDev) || sell < off * (1 - maxDev)) { dropped.push(`${code} ${b}/${s}`); continue; }
+    out[code] = [buy, sell];
+  }
+  return { rates: out, dropped };
+}

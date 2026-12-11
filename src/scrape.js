@@ -119,3 +119,29 @@ export async function scrapeBloomberg(browser) {
     await page.close();
   }
 }
+
+/** Exchange point site with a plain HTML table: rows of currency code + buy + sell. */
+export async function scrapeRateTable(browser, url) {
+  const page = await newPage(browser);
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+    for (let t = 0; t < 20; t++) {
+      const rows = await page.evaluate(() => {
+        const num = (s) => /^\d+([.,]\d+)?$/.test(s) ? Number(s.replace(",", ".")) : null;
+        const out = [];
+        for (const tr of document.querySelectorAll("tr")) {
+          const cells = [...tr.cells].map((c) => c.innerText.trim());
+          const code = (cells.join(" ").match(/\b([A-Z]{3})\b/) || [])[1];
+          const nums = cells.map(num).filter((v) => v !== null);
+          if (code && nums.length >= 2) out.push([code, nums[0], nums[1]]);
+        }
+        return out;
+      });
+      if (rows.length) return rows;
+      await sleep(500);
+    }
+    throw new Error("rate table not found");
+  } finally {
+    await page.close();
+  }
+}

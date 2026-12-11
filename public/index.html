@@ -129,6 +129,14 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 }
 @media(min-width:900px){.chips,.grab,.done,.scrim{display:none}.panel{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}}
 </style>
+<style>
+.kind{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:12px;background:var(--soft);padding:4px;border-radius:14px}
+.kind button{min-height:40px;border:0;border-radius:11px;background:transparent;font-weight:600;font-size:14px;color:var(--mute)}
+.kind button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.kind small{font:500 12px "Space Grotesk",sans-serif;opacity:.7;margin-inline-start:4px}
+@media(max-width:420px){.kind button{font-size:13px}.kind small{display:none}}
+</style>
+<div class="kind" id="kind" role="group" aria-label="ვის შევადაროთ"><button data-v="all">ყველა<small id="nAll"></small></button><button data-v="bank">ბანკები<small id="nBank"></small></button><button data-v="ex">გადამცვლელები<small id="nEx"></small></button></div>
 <div class="chips" id="chips" aria-label="პარამეტრები">
   <button data-open="ch"><span id="cCh">ინტერნეტ ბანკი</span><i class="caret"></i></button>
   <button data-open="my" id="cMyB"><span id="cMy">ჩემი ბანკი</span><i class="caret"></i></button>
@@ -312,11 +320,11 @@ const r2=n=>Math.round(Number(R2.format(n))*100); // amount in hundredths, round
 const tm=t=>new Date(t).toLocaleString("ka-GE",{hour:"2-digit",minute:"2-digit",hour12:false});
 const dtm=t=>new Date(t).toLocaleString("ka-GE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
 const CHN={i:"ინტერნეტ ბანკი",m:"მობაილ ბანკი",f:"ფილიალი"},CHIN={i:"ინტერნეტ ბანკში",m:"მობაილ ბანკში",f:"ფილიალში"};
-const SRC={nbg:"ეროვნული ბანკი (კომერციული კურსები)",kursi:"kursi.ge",bloomberg:"Bloomberg",official:"ეროვნული ბანკი (ოფიციალური)"};
+const SRC={nbg:"ეროვნული ბანკი (კომერციული კურსები)",kursi:"kursi.ge",goacredit:"goacredit.ge",girocredit:"girocredit.ge",bloomberg:"Bloomberg",official:"ეროვნული ბანკი (ოფიციალური)"};
 const SLOTS=["--s1","--s2","--s3","--s4","--s5"];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const S=Object.assign({dir:"buy",cur:"USD",ch:"i",unit:"cur",amt:100,days:1},store.get("rc-prefs",{}));
+const S=Object.assign({dir:"buy",cur:"USD",ch:"i",unit:"cur",amt:100,days:1,kind:"all"},store.get("rc-prefs",{}));
 S.type="individual"; // the site is for individuals only
 let data={},hist=null,view="compare",picked=store.get("rc-chart",{}),alerts=store.get("rc-alerts",[]);
 $("amount").value=S.amt;
@@ -353,14 +361,18 @@ function renderControls(){
 $("freshBtn").addEventListener("click",()=>{location.hash="rates"});
 
 function rowsFor(d,c,ch,key){return d.rates.filter(r=>r.currency===c&&(r.channel===ch||r.channel==="*")&&r[key]>0)}
+const isEx=(d,slug)=>(d.kinds||{})[slug]==="exchange"||slug==="kursi";
+const kindOk=(d,r)=>S.kind==="all"||(S.kind==="ex")===isEx(d,r.slug);
 
 function render(){
   const amt=Math.max(0,parseFloat($("amount").value)||0);S.amt=amt;store.set("rc-prefs",S);
-  for(const [id,v] of [["dir",S.dir],["ch",S.ch],["range",String(S.days)]])for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===v);
+  for(const [id,v] of [["dir",S.dir],["ch",S.ch],["kind",S.kind],["range",String(S.days)]])for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===v);
   const gel=S.unit==="gel";$("unit").setAttribute("aria-pressed",gel);
   const d=cur();if(!d)return;$("cur").value=S.cur;
   const key=S.dir==="buy"?"sell":"buy"; // client buys → bank's sell rate; client sells → bank's buy rate
-  const rows=rowsFor(d,S.cur,S.ch,key).map(r=>{const rate=r[key];return {...r,rate,total:gel?amt/rate:amt*rate}});
+  const allRows=rowsFor(d,S.cur,S.ch,key);
+  $("nAll").textContent=allRows.length;$("nBank").textContent=allRows.filter(r=>!isEx(d,r.slug)).length;$("nEx").textContent=allRows.filter(r=>isEx(d,r.slug)).length;
+  const rows=allRows.filter(r=>kindOk(d,r)).map(r=>{const rate=r[key];return {...r,rate,total:gel?amt/rate:amt*rate}});
   const cmp=(a,b)=>S.dir==="buy"?a.rate-b.rate:b.rate-a.rate;rows.sort(cmp);
   const lowerBetter=(S.dir==="buy")!==gel; // paying ₾, or needing currency: less is better
   const nb=d.official[S.cur],tu=gel?" "+S.cur:" ₾";
@@ -376,10 +388,10 @@ function render(){
   $("offerUnit").textContent=tu.trim();
   if(document.activeElement!==$("offer"))$("offer").value=offer?Number(R2.format(offer.total)):"";
   if(!rows.length){$("rK").textContent="ამ არჩევანზე კურსები არ არის";$("rWho").innerHTML="";$("rTotal").textContent="";$("rRate").textContent="";$("rChip").hidden=true;
-    $("rank").innerHTML=`<li class="empty">კურსები არ არის — სცადეთ სხვა არხი ან ვალუტა.</li>`;$("missing").textContent="";return}
+    $("rank").innerHTML=`<li class="empty">${S.kind==="ex"?`გადამცვლელებს ${S.cur}-ის კურსი არ აქვთ — სცადეთ სხვა ვალუტა ან „ყველა“.`:"კურსები არ არის — სცადეთ სხვა არხი ან ვალუტა."}</li>`;$("missing").textContent="";return}
   const best=rows[0],worst=rows[rows.length-1];
   const verb=S.dir==="buy"?(gel?"მიიღებთ":"გადაიხდით"):(gel?"დაგჭირდებათ":"მიიღებთ");
-  $("rK").textContent=`საუკეთესო ${CHIN[S.ch]} · ${A}-ის ${S.dir==="buy"?"ყიდვა":"გაყიდვა"}`;
+  $("rK").textContent=`საუკეთესო ${S.kind==="ex"?"გადამცვლელებში":S.kind==="bank"?"ბანკებში":""}${S.kind==="all"?CHIN[S.ch]:S.kind==="bank"?" · "+CHN[S.ch]:""} · ${A}-ის ${S.dir==="buy"?"ყიდვა":"გაყიდვა"}`;
   $("rWho").innerHTML=logo(best.slug,best.bank)+`<span>${esc(best.bank)}</span>`;
   $("rTotal").innerHTML=`<small>${verb}</small>${fmt(best.total,2)}${tu}`;
   $("rRate").textContent=`1 ${S.cur} = ${fr(best.rate)} ₾`+(nb?` · ოფიციალური ${fr(nb)} ₾`:"");
@@ -396,19 +408,19 @@ function render(){
   else{$("offerHint").textContent="ჩაწერეთ, რამდენს გაძლევთ ან გართმევთ თქვენი ბანკი ზუსტად ამ თანხაზე.";
     if(S.my&&!mine){chip.className="chip neutral";chip.textContent=`${myName||"თქვენს ბანკს"} ამ არჩევანზე კურსი არ აქვს`}
     else if(mine){const md=dd(mine,best);if(md===0){chip.className="chip neutral";chip.textContent="თქვენი ბანკი უკვე საუკეთესოა"}else chip.textContent=`${wordNeed} ${fmt(md,2)}${tu} ${myName}-სთან შედარებით`}
-    else{const wd=dd(worst,best);if(wd===0){chip.className="chip neutral";chip.textContent="ყველგან ერთნაირია"}else chip.textContent=`${wordNeed} ${fmt(wd,2)}${tu}-მდე სხვა ბანკებთან შედარებით`}}
+    else{const wd=dd(worst,best);if(wd===0){chip.className="chip neutral";chip.textContent="ყველგან ერთნაირია"}else chip.textContent=`${wordNeed} ${fmt(wd,2)}${tu}-მდე სხვა შეთავაზებებთან შედარებით`}}
   $("lTitle").textContent=S.dir==="buy"?`სად ღირს ${S.cur} ყველაზე იაფი`:`სად ყიდულობენ ${S.cur}-ს ძვირად`;
-  $("lSub").textContent=CHN[S.ch];
+  $("lSub").textContent=S.kind==="ex"?"გადამცვლელები — ერთი კურსი ყველა არხზე":CHN[S.ch];
   const top=list[0],sign=lowerBetter?"+":"−",srcAt=Date.parse(d.sources.nbg?.at||0);
   $("rank").innerHTML=list.map((r,i)=>{
     const gap=dd(r,top),odd=!r.custom&&nb&&(r.buy>nb*1.01||r.sell<nb*0.99),old=!!r.at&&srcAt-Date.parse(r.at)>36e5,isMine=!r.custom&&r.slug===S.my;
-    const tags=(r.custom?'<span class="tag">თქვენი შეთავაზება</span>':"")+(r.slug==="kursi"?'<span class="tag lite">გადამცვლელი</span>':"")+(isMine?'<span class="tag">ჩემი</span>':"");
+    const tags=(r.custom?'<span class="tag">თქვენი შეთავაზება</span>':"")+(isEx(d,r.slug)?'<span class="tag lite">გადამცვლელი</span>':"")+(isMine?'<span class="tag">ჩემი</span>':"");
     const sub=r.custom?`თქვენი კურსი ${fr(r.rate)}`:`ყიდვა ${fr(r.buy)} · გაყიდვა ${fr(r.sell)}`+(odd?" · უჩვეულოა, გადაამოწმეთ":"")+(old?` · ${dtm(r.at)}-ის მონაცემი`:"");
     return `<li class="${i===0?"best":""}${r.custom?" offer":isMine?" mine":""}"${r.custom?"":` data-slug="${esc(r.slug)}" tabindex="0" role="button" aria-label="${esc(r.bank)} — დეტალები"`}><span class="pos">${i+1}</span>${r.custom&&!r.slug?mono(r.bank):logo(r.slug,r.bank)}
       <span class="nm">${esc(r.bank)}${tags}<span class="sub num${odd?" flag":""}">${sub}</span></span>
       <span class="tot"><b class="num">${fmt(r.total,2)}${tu}</b><span class="gap num">${i===0?"საუკეთესო":sign+fmt(gap,2)+tu}</span></span></li>`}).join("");
   const present=new Set(rows.map(r=>r.slug));
-  const absent=[...new Map(d.rates.filter(r=>r.slug!=="kursi"&&!present.has(r.slug)).map(r=>[r.slug,r.bank])).values()];
+  const absent=[...new Map(d.rates.filter(r=>kindOk(d,r)&&!present.has(r.slug)).map(r=>[r.slug,r.bank])).values()];
   $("missing").textContent=absent.length?`ამ არჩევანზე კურსი არ აქვს: ${absent.join(", ")}.`:"";
   defaultPicks(rows);
 }
@@ -538,7 +550,7 @@ const ro=new ResizeObserver(()=>draw());ro.observe($("fig"));
 /* ---------- bank details ---------- */
 // The drawer and its backdrop live on <body>, outside the sticky left column, so nothing in the list can paint over them.
 document.body.append($("scrim"),$("bsheet"));
-const SITES={hashbank:"hashbank.ge",terabank:"terabank.ge",silkbank:"silkbank.ge",credo:"credobank.ge",ziraat:"ziraatbank.ge",halyk:"halykbank.ge",isbank:"isbank.ge",cartu:"cartubank.ge",pasha:"pashabank.ge",tbc:"tbcbank.ge",liberty:"libertybank.ge",basis:"bb.ge",bog:"bankofgeorgia.ge",procredit:"procreditbank.ge",crystal:"crystal.ge",kursi:"kursi.ge"};
+const SITES={hashbank:"hashbank.ge",terabank:"terabank.ge",silkbank:"silkbank.ge",credo:"credobank.ge",ziraat:"ziraatbank.ge",halyk:"halykbank.ge",isbank:"isbank.ge",cartu:"cartubank.ge",pasha:"pashabank.ge",tbc:"tbcbank.ge",liberty:"libertybank.ge",basis:"bb.ge",bog:"bankofgeorgia.ge",procredit:"procreditbank.ge",crystal:"crystal.ge",kursi:"kursi.ge",goacredit:"goacredit.ge",girocredit:"girocredit.ge"};
 let openSlug=null;
 const ord=k=>k===1?"1-ლი":k+"-ე";
 function rankOf(d,slug,c,ch,dir){const key=dir==="buy"?"sell":"buy";const rs=rowsFor(d,c,ch,key).sort((a,b)=>dir==="buy"?a[key]-b[key]:b[key]-a[key]);
@@ -553,7 +565,7 @@ function openBank(slug){
   const chRows=["i","m","f"].map(ch=>{const x=q(S.cur,ch);return `<tr class="${ch===S.ch?"on":""}"><td>${CHN[ch]}</td>`+(x?`<td class="num">${fr(x.buy)}</td><td class="num">${fr(x.sell)}</td>`:`<td colspan="2" style="color:var(--mute)">—</td>`)+"</tr>"}).join("");
   const x=q(S.cur,S.ch),nb=d.official[S.cur];
   const offTxt=x&&nb?`ყიდვა ოფიციალურზე ${fr(Math.abs(nb-x.buy))} ₾-ით ${x.buy<=nb?"დაბალია":"მაღალია"}, გაყიდვა — ${fr(Math.abs(x.sell-nb))} ₾-ით ${x.sell>=nb?"მაღალი":"დაბალი"}.`:"";
-  const at=x&&x.at?x.at:d.sources[slug==="kursi"?"kursi":"nbg"]?.at;
+  const at=x&&x.at?x.at:d.sources[isEx(d,slug)?slug:"nbg"]?.at;
   const site=SITES[slug];
   $("bBody").innerHTML=`<div class="bhead">${logo(slug,name)}<h3 id="bName">${esc(name)}</h3><button class="x" id="bClose" aria-label="დახურვა">×</button></div>
     <p class="bsum">${now?`${S.cur}-ის ${S.dir==="buy"?"ყიდვაზე":"გაყიდვაზე"} ${CHIN[S.ch]}: <b>${ord(now.k)} ადგილი ${now.n}-დან</b>`:`${S.cur} ${CHIN[S.ch]} — კურსი არ აქვს`}${at?` · მონაცემი ${dtm(at)}`:""}</p>
@@ -562,7 +574,7 @@ function openBank(slug){
     ${offTxt?`<p class="bsum" style="margin-top:12px">${offTxt}</p>`:""}
     <div class="bsec"><h4>ყველა ვალუტა · ${CHN[S.ch]}</h4><table class="btab"><thead><tr><th>ვალუტა</th><th>ყიდვა</th><th>გაყიდვა</th><th>სხვაობა</th><th>ადგილი</th></tr></thead><tbody>${cRows}</tbody></table>
       <p class="hint" style="margin:6px 0 0">„სხვაობა“ — ყიდვასა და გაყიდვას შორის; რაც ნაკლებია, მით სამართლიანი კურსია. ადგილი — ${S.dir==="buy"?"ყიდვისას":"გაყიდვისას"}.</p></div>
-    ${slug==="kursi"?"":`<div class="bsec"><h4>${S.cur} არხების მიხედვით</h4><table class="btab"><thead><tr><th>არხი</th><th>ყიდვა</th><th>გაყიდვა</th></tr></thead><tbody>${chRows}</tbody></table></div>`}
+    ${isEx(d,slug)?`<p class="hint" style="margin-top:14px">გადამცვლელს ერთი კურსი აქვს — ნაღდი ფულის ან მისი აპის, არხების გარეშე.</p>`:`<div class="bsec"><h4>${S.cur} არხების მიხედვით</h4><table class="btab"><thead><tr><th>არხი</th><th>ყიდვა</th><th>გაყიდვა</th></tr></thead><tbody>${chRows}</tbody></table></div>`}
     <div class="bact"><button class="pri" id="bMine">${S.my===slug?"აღარ არის ჩემი ბანკი":"ჩემ ბანკად მონიშვნა"}</button><button id="bChartAdd">გრაფიკზე ნახვა</button>${site?`<a href="https://${site}" target="_blank" rel="noopener">${site} ↗</a>`:""}</div>`;
   $("bsheet").classList.add("open");scrim.classList.add("open","forbank");setTimeout(()=>$("bClose").focus({preventScroll:true}),50);
   $("bClose").onclick=closeBank;
@@ -628,7 +640,7 @@ function renderRefs(){const d=data.individual;if(!d)return;
 
 /* ---------- controls ---------- */
 const opt=(id,k)=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;S[k]=b.dataset.v;if(k==="type")renderControls();render();if(view==="chart")loadHistory()});
-opt("dir","dir");opt("ch","ch");
+opt("dir","dir");opt("ch","ch");opt("kind","kind");
 $("range").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;S.days=+b.dataset.v;render();loadHistory()});
 $("cur").addEventListener("change",()=>{S.cur=$("cur").value;render();if(view==="chart")loadHistory()});
 $("unit").addEventListener("click",()=>{S.unit=S.unit==="gel"?"cur":"gel";render()});

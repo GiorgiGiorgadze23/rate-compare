@@ -48,3 +48,19 @@ test("English bank names from NBG map to the same banks", () => {
   }
   assert.equal(bankFor("Hash Bank").name, "ჰეშ ბანკი");
 });
+
+test("exchange tables: units inferred, wrong rows dropped", async () => {
+  const { normaliseTable } = await import("../src/parse.js");
+  const official = { USD: 2.5898, GBP: 3.3489, RUB: 0.031157, TRY: 0.0506 };
+  const rows = [["USD", 2.585, 2.589], ["GBP", 3.08, 3.13], ["RUB", 2.93, 3.0], ["TRY", 0.0495, 0.052], ["AMD", 6.9, 7.1], ["USD", 9, 9]];
+  const { rates, dropped } = normaliseTable(rows, official, ["USD", "GBP", "RUB", "TRY"]);
+  assert.deepEqual(rates.USD, [2.585, 2.589]);
+  assert.ok(Math.abs(rates.RUB[0] - 0.0293) < 1e-9); // per 100 → per 1
+  assert.equal(rates.GBP, undefined); // 8% off the official rate: a site error
+  assert.deepEqual(dropped, ["GBP 3.08/3.13"]);
+});
+
+test("exchange points are their own kind", async () => {
+  const { kindOf } = await import("../src/banks.js");
+  assert.equal(kindOf("kursi"), "exchange"); assert.equal(kindOf("girocredit"), "exchange"); assert.equal(kindOf("tbc"), "bank");
+});

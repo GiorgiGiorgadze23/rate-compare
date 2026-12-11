@@ -1,4 +1,5 @@
 // Bank names as NBG prints them → short display name, stable slug and website (for the logo).
+// Exchange points (not banks) are listed in EXCHANGES and marked kind "exchange".
 const BANKS = [
   ["ჰეშ ბანკი", "hashbank", "hashbank.ge", ["Hash Bank", "HashBank"]],
   ["ტერაბანკი", "terabank", "terabank.ge", ["Terabank", "Tera Bank"]],
@@ -15,15 +16,20 @@ const BANKS = [
   ["საქართველოს ბანკი", "bog", "bankofgeorgia.ge", ["Bank of Georgia"]],
   ["პროკრედიტ ბანკი", "procredit", "procreditbank.ge", ["Procredit bank", "ProCredit Bank"]],
   ["მიკრობანკი კრისტალი", "crystal", "crystal.ge", ["Microbank Crystal", "Crystal"]],
+  ["რიკო ექსპრესი", "rico", "rico.ge", ["Rico Express", "Rico"]],
+];
+const EXCHANGES = [
   ["Kursi.ge", "kursi", "kursi.ge"],
+  ["GoaCredit", "goacredit", "goacredit.ge", ["გოაკრედიტი"]],
+  ["GiroCredit", "girocredit", "girocredit.ge", ["გიროკრედიტი"]],
 ];
 
 // NBG sometimes prints names in English (e.g. on the first, unfiltered table), so both are listed.
 const norm = (s) => s.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 const byName = new Map();
 const bySlug = new Map();
-for (const [name, slug, domain, aliases = []] of BANKS) {
-  const b = { name, slug, domain };
+for (const [kind, list] of [["bank", BANKS], ["exchange", EXCHANGES]]) for (const [name, slug, domain, aliases = []] of list) {
+  const b = { name, slug, domain, kind };
   bySlug.set(slug, b);
   for (const n of [name, ...aliases]) byName.set(norm(n), b);
 }
@@ -40,3 +46,4 @@ export function bankFor(rawName) {
 }
 
 export const bankBySlug = (slug) => bySlug.get(slug) || null;
+export const kindOf = (slug) => bySlug.get(slug)?.kind || "bank";
