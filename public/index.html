@@ -132,11 +132,11 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 @media(min-width:900px){.chips,.grab,.done,.scrim{display:none}.panel{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}}
 </style>
 <style>
-.kind{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:12px;background:var(--soft);padding:4px;border-radius:14px}
-.kind button{min-height:40px;border:0;border-radius:11px;background:transparent;font-weight:600;font-size:14px;color:var(--mute)}
-.kind button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.kind small{font:500 12px "Space Grotesk",sans-serif;opacity:.7;margin-inline-start:4px}
-@media(max-width:420px){.kind button{font-size:13px}.kind small{display:none}}
+.kind{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:4px;margin-top:12px;background:var(--soft);padding:4px;border-radius:14px}
+.kind button{min-height:48px;border:0;border-radius:11px;background:transparent;font-weight:600;font-size:14px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;line-height:1.15;min-width:0}
+.kind button[aria-pressed=true]{background:var(--ink);color:var(--bg)} /* same as other chosen options; visible in both themes */
+.kind small{font:500 12px "Space Grotesk",sans-serif;opacity:.7} /* count under the label, so the long word always fits */
+@media(max-width:380px){.kind button{font-size:13px}}
 </style>
 <div class="kind" id="kind" role="group" aria-label="ვის შევადაროთ"><button data-v="all">ყველა<small id="nAll"></small></button><button data-v="bank">ბანკები<small id="nBank"></small></button><button data-v="ex">გადამცვლელები<small id="nEx"></small></button></div>
 <div class="chips" id="chips" aria-label="პარამეტრები">
