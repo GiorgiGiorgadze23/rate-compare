@@ -85,9 +85,4 @@ jobs:
 
       # Fails (and GitHub emails the owner) when bank rates have not been read for over 2 hours.
       - name: Check the rates are fresh
-        run: |
-          node -e '
-            const s = require("./site-data/state.json").sources.nbg;
-            const age = (Date.now() - Date.parse(s.at)) / 36e5;
-            console.log(`NBG rates read ${age.toFixed(1)} h ago (${s.at})`);
-            if (age > 2) { console.error("::error::Bank rates are older than 2 hours"); process.exit(1); }
+        run: node scripts/check-fresh.js site-data/state.json
