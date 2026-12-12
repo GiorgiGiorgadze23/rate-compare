@@ -69,6 +69,12 @@ jobs:
           cp -r public/* _site/
           rsync -a --exclude .git site-data/ _site/data/
           sed -i 's#<head>#<head>\n<meta name="rc-static" content="1">#' _site/index.html
+          # Site address for links and previews: repo variable SITE_URL once a domain is set.
+          SITE_URL="${{ vars.SITE_URL }}"; SITE_URL="${SITE_URL:-https://giorgigiorgadze23.github.io/rate-compare}"
+          sed -i "s#%SITE_URL%#${SITE_URL}#g" _site/index.html _site/about.html
+          printf 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' "$SITE_URL" > _site/robots.txt
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>%s/</loc><changefreq>hourly</changefreq></url>\n<url><loc>%s/about.html</loc><changefreq>monthly</changefreq></url>\n</urlset>\n' "$SITE_URL" "$SITE_URL" > _site/sitemap.xml
+          if [ -n "${{ vars.CUSTOM_DOMAIN }}" ]; then echo "${{ vars.CUSTOM_DOMAIN }}" > _site/CNAME; fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -76,3 +82,12 @@ jobs:
           path: _site
       - id: deploy
         uses: actions/deploy-pages@v4
+
+      # Fails (and GitHub emails the owner) when bank rates have not been read for over 2 hours.
+      - name: Check the rates are fresh
+        run: |
+          node -e '
+            const s = require("./site-data/state.json").sources.nbg;
+            const age = (Date.now() - Date.parse(s.at)) / 36e5;
+            console.log(`NBG rates read ${age.toFixed(1)} h ago (${s.at})`);
+            if (age > 2) { console.error("::error::Bank rates are older than 2 hours"); process.exit(1); }

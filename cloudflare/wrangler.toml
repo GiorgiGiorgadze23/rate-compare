@@ -1,0 +1,8 @@
+# Only needed when deploying with the wrangler CLI instead of the dashboard.
+name = "rate-compare-cron"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/30 * * * *"]
+# Secret: wrangler secret put GITHUB_TOKEN
