@@ -80,7 +80,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # GitHub sometimes cannot see the just-uploaded artifact yet ("Found 0 artifact(s)"):
+      # try once, wait, then try again.
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       # Fails (and GitHub emails the owner) when bank rates have not been read for over 2 hours.
