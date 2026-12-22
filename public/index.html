@@ -121,7 +121,7 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
 .sheet{display:grid;gap:16px}
 .sheet h3{margin:0;font-size:17px}
 .field{display:grid;gap:6px}
-.field[hidden]{display:none}
+.field[hidden]{display:none}.alist[hidden],.aform label[hidden]{display:none}#aMail{color:var(--ink)}
 .field>span{font-size:13px;color:var(--mute)}
 .opts{display:flex;flex-wrap:wrap;gap:6px}
 .opts button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px;font-weight:600;font-size:15px}
@@ -289,6 +289,7 @@ h1,h2{margin:0;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:
     <label>მინდა<select id="aDir" class="inp"><option value="buy">ვიყიდო</option><option value="sell">გავყიდო</option></select></label>
     <label>ვალუტა<select id="aCur" class="inp"></select></label>
     <label class="full"><span id="aLbl">როცა კურსი ≤</span><input id="aVal" class="inp num" type="number" step="0.0001" inputmode="decimal" required></label>
+    <label class="full" id="aMailL" hidden>ელფოსტა<input id="aMail" class="inp" type="email" autocomplete="email" placeholder="you@example.com"></label>
     <button class="done abtn full" type="submit">დამატება</button>
   </form>
   <ul class="alist" id="aList"></ul>
@@ -646,6 +647,20 @@ function renderAlerts(){
   $("aList").innerHTML=alerts.length?alerts.map((a,i)=>`<li class="${a.hit?"hit":""}"><span><b>${a.dir==="buy"?"ყიდვა":"გაყიდვა"} ${esc(a.cur)}</b> — ${a.dir==="buy"?"≤":"≥"} <span class="num">${fr(a.val)}</span> ₾ · ${CHN[a.ch]}</span>
     <span class="st">${a.now?`ახლა: ${esc(a.now.bank)}, ${fr(a.now.rate)}`:"—"}${a.hit?" · მიღწეულია":""}</span><button class="ghost" data-i="${i}">წაშლა</button></li>`).join(""):`<li class="st">შეტყობინება ჯერ არ გაქვთ.</li>`}
 $("aDir").addEventListener("change",()=>{$("aLbl").textContent=$("aDir").value==="buy"?"როცა კურსი ≤":"როცა კურსი ≥"});
+/* Email alerts: on when the build injects <meta name="rc-alerts-api"> (the Cloudflare Worker's address). */
+const ALERTS_API=(document.querySelector('meta[name="rc-alerts-api"]')||{}).content||"";
+if(ALERTS_API){$("aMailL").hidden=false;$("aMail").required=true;$("aList").hidden=true;
+  document.querySelector("#v-alerts .note").textContent="როცა რომელიმე ბანკის ან გადამცვლელის კურსი თქვენს ზღვარს მიაღწევს, ელფოსტაზე მოგწერთ. შეტყობინება ერთჯერადია; ელფოსტას მხოლოდ ამისთვის ვიყენებთ."}
+function aMsg(t,ok){const b=$("banner");b.textContent=t;b.style.display="block";b.style.background=ok?"":"var(--card)";b.style.color=ok?"":"var(--ink)"}
+$("aForm").addEventListener("submit",async e=>{if(!ALERTS_API)return;e.preventDefault();e.stopImmediatePropagation();
+  const val=parseFloat($("aVal").value),email=$("aMail").value.trim();if(!(val>0)||!email)return;
+  const btn=$("aForm").querySelector("button");btn.disabled=true;
+  try{const r=await fetch(ALERTS_API.replace(/\/$/,"")+"/alerts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,dir:$("aDir").value,cur:$("aCur").value,val})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){aMsg(`დადასტურების ბმული გამოგიგზავნეთ ${email}-ზე. შეტყობინება ჩაირთვება, როცა მას გახსნით.`,true);$("aVal").value=""}
+    else aMsg(j.error||"ვერ მოხერხდა. სცადეთ მოგვიანებით.",false)}
+  catch(err){aMsg("ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.",false)}
+  finally{btn.disabled=false}},true);
 $("aForm").addEventListener("submit",e=>{e.preventDefault();const val=parseFloat($("aVal").value);if(!(val>0))return;
   alerts.push({dir:$("aDir").value,cur:$("aCur").value,val,ch:S.ch,type:S.type,fired:false});$("aVal").value="";
   try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}checkAlerts()});
