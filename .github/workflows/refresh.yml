@@ -72,6 +72,7 @@ jobs:
           # Email alerts: repo variable ALERTS_API = the Cloudflare Worker's address (see cloudflare/README.md).
           ALERTS_API="${{ vars.ALERTS_API }}"
           if [ -n "$ALERTS_API" ]; then sed -i "s#<head>#<head>\n<meta name=\"rc-alerts-api\" content=\"${ALERTS_API}\">#" _site/index.html; fi
+          if [ -n "$ALERTS_API" ]; then sed -i 's#<!-- ALERTS_ABOUT -->#<h2>ელფოსტით შეტყობინებები</h2>\n<p>შეტყობინების დასაყენებლად ელფოსტას ვითხოვთ და მას მხოლოდ ამ შეტყობინებისთვის ვიყენებთ. ჯერ დადასტურების წერილი მოდის: სანამ ბმულს არ გახსნით, არაფერი ჩაირთვება. შეტყობინება ერთჯერადია: წერილის გაგზავნის ან გამორთვის შემდეგ მისამართს ვშლით. წერილებს Resend აგზავნის.</p>#' _site/about.html; fi
           # Site address for links and previews: repo variable SITE_URL once a domain is set.
           SITE_URL="${{ vars.SITE_URL }}"; SITE_URL="${SITE_URL:-https://giorgigiorgadze23.github.io/rate-compare}"
           sed -i "s#%SITE_URL%#${SITE_URL}#g" _site/index.html _site/about.html
