@@ -371,7 +371,7 @@ function renderControls(){
   $("my").innerHTML=`<option value="">— არ არის არჩეული —</option>`+banks.map(([s,n])=>`<option value="${esc(s)}">${esc(n)}</option>`).join("");$("my").value=S.my||"";
   const nbg=d.sources.nbg,stale=nbg?.at&&Date.now()-Date.parse(nbg.at)>2*36e5,bad=["nbg","official","kursi"].some(k=>d.sources[k]&&!d.sources[k].ok);
   $("freshTxt").innerHTML=nbg?.at?`<span class="fl">განახლდა </span>${tm(nbg.at)}`:"—";$("freshDot").classList.toggle("bad",!!(bad||stale));
-  $("srcList").innerHTML="<strong>წყაროები</strong>"+Object.entries(d.sources).map(([k,v])=>`<span class="${v.ok?"":"bad"}">${esc(SRC[k]||k)} — ${v.at?dtm(v.at):"—"}${v.seed?" (საწყისი)":""}${v.ok?"":" · ბოლო ცდა ვერ მოხერხდა"}</span>`).join("");
+  $("srcList").innerHTML="<strong>წყაროები</strong>"+Object.entries(d.sources).map(([k,v])=>`<span>${esc(SRC[k]||k)} — ${v.at?dtm(v.at):"—"}</span>`).join("");
 }
 $("freshBtn").addEventListener("click",()=>{location.hash="rates"});
 

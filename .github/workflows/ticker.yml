@@ -1,0 +1,31 @@
+# Starts refresh.yml every 30 minutes without relying on GitHub's cron (which runs this repo only every few
+# hours) or on the Cloudflare Worker. One run lasts ~5.5 hours: it starts a refresh, waits 30 minutes, repeats,
+# and at the end starts the next ticker run. The schedule below only restarts the chain if it ever breaks.
+# (A workflow_dispatch sent with GITHUB_TOKEN does start a new run; other events sent with it do not.)
+name: ticker
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+concurrency:
+  group: ticker
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Start a refresh every 30 minutes
+        run: |
+          for i in $(seq 1 11); do
+            gh workflow run refresh.yml -R "$REPO" --ref main || echo "dispatch failed (will try again in 30 min)"
+            [ "$i" -lt 11 ] && sleep 1800
+          done
+      - name: Hand over to the next ticker run
+        if: always()
+        run: gh workflow run ticker.yml -R "$REPO" --ref main
